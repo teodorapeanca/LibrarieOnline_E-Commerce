@@ -1,0 +1,112 @@
+﻿@model IEnumerable<LibrarieOnline.Models.ApplicationUser>
+@using LibrarieOnline.Models
+
+@{
+    ViewData["Title"] = "Înregistrări și logări";
+
+    var loginHistories =
+        ViewBag.LoginHistories as IEnumerable<LoginHistory>
+        ?? Enumerable.Empty<LoginHistory>();
+
+    var romaniaTimeZone =
+        TimeZoneInfo.FindSystemTimeZoneById("Europe/Bucharest");
+}
+
+<div class="container mt-4 mb-5">
+
+    <h1 class="mb-3">Înregistrări și logări</h1>
+
+    <p class="text-muted">
+        Aici poți vedea utilizatorii înregistrați
+        și istoricul autentificărilor în librăria online.
+    </p>
+
+    <h3 class="mt-5 mb-3">Utilizatori înregistrați</h3>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped">
+            <thead class="table-dark">
+                <tr>
+                    <th>Email</th>
+                    <th>Data înregistrării</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    <tr>
+                        <td>@user.Email</td>
+                        <td>
+                            @if (user.RegistrationDate.HasValue)
+                            {
+                                var registrationDate =
+                                    TimeZoneInfo.ConvertTimeFromUtc(
+                                        DateTime.SpecifyKind(
+                                            user.RegistrationDate.Value,
+                                            DateTimeKind.Utc),
+                                        romaniaTimeZone);
+
+                                @registrationDate.ToString("dd.MM.yyyy HH:mm:ss")
+                            }
+                            else
+                            {
+                                <span class="text-muted">
+                                    Dată indisponibilă
+                                </span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h3 class="mt-5 mb-3">Istoricul logărilor</h3>
+
+    @if (!loginHistories.Any())
+    {
+        <div class="alert alert-info">
+            Nu există încă autentificări înregistrate.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Utilizator</th>
+                        <th>Data și ora logării</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var login in loginHistories)
+                    {
+                        var loginDate =
+                            TimeZoneInfo.ConvertTimeFromUtc(
+                                DateTime.SpecifyKind(
+                                    login.LoginDate,
+                                    DateTimeKind.Utc),
+                                romaniaTimeZone);
+
+                        <tr>
+                            <td>
+                                @(login.User?.Email ?? "Utilizator indisponibil")
+                            </td>
+                            <td>
+                                @loginDate.ToString("dd.MM.yyyy HH:mm:ss")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <a asp-controller="Home"
+       asp-action="Index"
+       class="btn btn-outline-secondary mt-3">
+        Înapoi la Home
+    </a>
+
+</div>

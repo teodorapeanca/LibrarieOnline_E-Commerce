@@ -1,0 +1,114 @@
+﻿@model IEnumerable<LibrarieOnline.Models.Order>
+
+@{
+    ViewData["Title"] = "Toate comenzile";
+
+    var userEmails =
+        ViewBag.UserEmails as Dictionary<string, string>
+        ?? new Dictionary<string, string>();
+
+    var romaniaTimeZone =
+        TimeZoneInfo.FindSystemTimeZoneById("Europe/Bucharest");
+}
+
+<div class="container mt-4 mb-5">
+
+    <h1 class="mb-3">Toate comenzile</h1>
+
+    <p class="text-muted mb-4">
+        Aici poți vedea toate comenzile finalizate
+        de utilizatorii librăriei online.
+    </p>
+
+    <div class="alert alert-info">
+        Număr total de comenzi: <strong>@Model.Count()</strong>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-secondary">
+            Nu există încă nicio comandă înregistrată.
+        </div>
+    }
+    else
+    {
+        @foreach (var order in Model)
+        {
+            var email = "Utilizator necunoscut";
+
+            if (!string.IsNullOrEmpty(order.UserId) &&
+                userEmails.TryGetValue(order.UserId, out var foundEmail))
+            {
+                email = foundEmail ?? "Utilizator necunoscut";
+            }
+
+            var orderDate =
+                TimeZoneInfo.ConvertTimeFromUtc(
+                    DateTime.SpecifyKind(
+                        order.OrderDate,
+                        DateTimeKind.Utc),
+                    romaniaTimeZone);
+
+            <div class="card shadow-sm mb-4">
+
+                <div class="card-header bg-light">
+                    <div class="d-flex justify-content-between flex-wrap gap-2">
+                        <strong>Comanda #@order.OrderId</strong>
+                        <span>@orderDate.ToString("dd.MM.yyyy HH:mm")</span>
+                    </div>
+                </div>
+
+                <div class="card-body">
+
+                    <p>
+                        <strong>Utilizator:</strong> @email
+                    </p>
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Carte</th>
+                                    <th>Preț unitar</th>
+                                    <th>Cantitate</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @foreach (var item in order.OrderItems)
+                                {
+                                    <tr>
+                                        <td>
+                                            @(item.Book?.Title ?? "Carte indisponibilă")
+                                        </td>
+                                        <td>
+                                            @item.UnitPrice.ToString("0.00") RON
+                                        </td>
+                                        <td>@item.Quantity</td>
+                                        <td>
+                                            @((item.Quantity * item.UnitPrice).ToString("0.00")) RON
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h5 class="text-end mt-3">
+                        Total comandă:
+                        <strong>@order.TotalAmount.ToString("0.00") RON</strong>
+                    </h5>
+
+                </div>
+            </div>
+        }
+    }
+
+    <a asp-controller="Home"
+       asp-action="Index"
+       class="btn btn-outline-secondary mt-3">
+        Înapoi la Home
+    </a>
+
+</div>

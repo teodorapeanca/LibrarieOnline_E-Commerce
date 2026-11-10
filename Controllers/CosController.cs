@@ -1,5 +1,9 @@
 ﻿
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Security.Claims;
+using System.Threading.Tasks;
 using LibrarieOnline.Data;
 using LibrarieOnline.Models;
 using LibrarieOnline.Services;
@@ -131,6 +135,8 @@ namespace LibrarieOnline.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> FinalizeazaComanda()
         {
             var userId = GetUserId();
@@ -145,11 +151,45 @@ namespace LibrarieOnline.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // Deocamdata pastram comportamentul existent:
-            // confirmam finalizarea si golim cosul utilizatorului.
+            var order = new Order
+            {
+                UserId = userId,
+                OrderDate = DateTime.UtcNow,
+                OrderItems = new List<OrderItem>()
+            };
+
+            foreach (var cartItem in cartItems)
+            {
+                var book = await _bookService.GetBookById(
+                    cartItem.BookId);
+
+                if (book == null)
+                {
+                    TempData["Message"] =
+                        "Una dintre cărțile din coș nu mai este disponibilă.";
+
+                    return RedirectToAction(nameof(Index));
+                }
+
+                order.OrderItems.Add(new OrderItem
+                {
+                    BookId = book.BookId,
+                    Quantity = cartItem.Quantity,
+                    UnitPrice = book.Price
+                });
+            }
+
+            order.TotalAmount = order.OrderItems.Sum(
+                item => item.Quantity * item.UnitPrice);
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            _context.Orders.Add(order);
             _context.CartItems.RemoveRange(cartItems);
 
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             TempData["Message"] =
                 "Comanda a fost finalizată cu succes!";

@@ -1,7 +1,5 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
-// The .NET Foundation licenses this file to you under the MIT license.
-#nullable disable
-
+﻿
+using LibrarieOnline.Data;
 using LibrarieOnline.Models;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authentication;
@@ -18,23 +16,27 @@ namespace LibrarieOnline.Areas.Identity.Pages.Account
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IConfiguration _configuration;
         private readonly ILogger<LoginModel> _logger;
+        private readonly ApplicationDbContext _context;
 
         public LoginModel(
-    SignInManager<ApplicationUser> signInManager,
-    UserManager<ApplicationUser> userManager,
-    IConfiguration configuration,
-    ILogger<LoginModel> logger)
+            SignInManager<ApplicationUser> signInManager,
+            UserManager<ApplicationUser> userManager,
+            IConfiguration configuration,
+            ILogger<LoginModel> logger,
+            ApplicationDbContext context)
         {
             _signInManager = signInManager;
             _userManager = userManager;
             _configuration = configuration;
             _logger = logger;
+            _context = context;
         }
 
         [BindProperty]
-        public InputModel Input { get; set; }
+        public InputModel Input { get; set; } = new();
 
         public IList<AuthenticationScheme> ExternalLogins { get; set; }
+            = new List<AuthenticationScheme>();
 
         public string ReturnUrl { get; set; }
 
@@ -59,25 +61,33 @@ namespace LibrarieOnline.Areas.Identity.Pages.Account
         {
             if (!string.IsNullOrEmpty(ErrorMessage))
             {
-                ModelState.AddModelError(string.Empty, ErrorMessage);
+                ModelState.AddModelError(
+                    string.Empty,
+                    ErrorMessage);
             }
 
             returnUrl ??= Url.Content("~/");
 
-            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+            await HttpContext.SignOutAsync(
+                IdentityConstants.ExternalScheme);
 
             ExternalLogins =
-                (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+                (await _signInManager
+                    .GetExternalAuthenticationSchemesAsync())
+                    .ToList();
 
             ReturnUrl = returnUrl;
         }
 
-        public async Task<IActionResult> OnPostAsync(string returnUrl = null)
+        public async Task<IActionResult> OnPostAsync(
+            string returnUrl = null)
         {
             returnUrl ??= Url.Content("~/");
 
             ExternalLogins =
-                (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+                (await _signInManager
+                    .GetExternalAuthenticationSchemesAsync())
+                    .ToList();
 
             if (ModelState.IsValid)
             {
@@ -96,7 +106,10 @@ namespace LibrarieOnline.Areas.Identity.Pages.Account
                         : await _userManager.FindByIdAsync(adminId);
 
                     if (user == null ||
-                        !string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
+                        !string.Equals(
+                            user.Email,
+                            email,
+                            StringComparison.OrdinalIgnoreCase))
                     {
                         ModelState.AddModelError(
                             string.Empty,
@@ -119,15 +132,26 @@ namespace LibrarieOnline.Areas.Identity.Pages.Account
                     }
                 }
 
-                var result = await _signInManager.PasswordSignInAsync(
-                    user,
-                    Input.Password,
-                    Input.RememberMe,
-                    lockoutOnFailure: false);
+                var result =
+                    await _signInManager.PasswordSignInAsync(
+                        user,
+                        Input.Password,
+                        Input.RememberMe,
+                        lockoutOnFailure: false);
 
                 if (result.Succeeded)
                 {
+                    // Salvăm autentificarea reușită în baza de date.
+                    _context.LoginHistories.Add(new LoginHistory
+                    {
+                        UserId = user.Id,
+                        LoginDate = DateTime.UtcNow
+                    });
+
+                    await _context.SaveChangesAsync();
+
                     _logger.LogInformation("User logged in.");
+
                     return LocalRedirect(returnUrl);
                 }
 
@@ -135,16 +159,24 @@ namespace LibrarieOnline.Areas.Identity.Pages.Account
                 {
                     return RedirectToPage(
                         "./LoginWith2fa",
-                        new { ReturnUrl = returnUrl, RememberMe = Input.RememberMe });
+                        new
+                        {
+                            ReturnUrl = returnUrl,
+                            RememberMe = Input.RememberMe
+                        });
                 }
 
                 if (result.IsLockedOut)
                 {
                     _logger.LogWarning("User account locked out.");
+
                     return RedirectToPage("./Lockout");
                 }
 
-                ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Invalid login attempt.");
+
                 return Page();
             }
 

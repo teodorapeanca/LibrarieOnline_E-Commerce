@@ -1,5 +1,4 @@
-﻿
-@model IEnumerable<LibrarieOnline.Models.Publisher>
+﻿@model IEnumerable<LibrarieOnline.Models.Publisher>
 
 @{
     ViewData["Title"] = "Edituri";
@@ -32,13 +31,7 @@
                 <td>@item.Name</td>
                 <td>@item.Country</td>
                 <td>
-                    <div class="d-flex gap-2">
-
-                        <a asp-action="Details"
-               asp-route-id="@item.PublisherId"
-               class="btn btn-sm btn-info text-white">
-                  Vezi cărțile acestei edituri
-                        </a>
+                    <div class="d-flex gap-2 flex-wrap">
 
                         @if (User.IsInRole("Admin"))
                         {
@@ -47,7 +40,16 @@
                                class="btn btn-sm btn-warning">
                                 Editează
                             </a>
+                        }
 
+                        <a asp-action="Details"
+                           asp-route-id="@item.PublisherId"
+                           class="btn btn-sm btn-info text-white">
+                            Vezi cărțile acestei edituri
+                        </a>
+
+                        @if (User.IsInRole("Admin"))
+                        {
                             <a asp-action="Delete"
                                asp-route-id="@item.PublisherId"
                                class="btn btn-sm btn-danger">

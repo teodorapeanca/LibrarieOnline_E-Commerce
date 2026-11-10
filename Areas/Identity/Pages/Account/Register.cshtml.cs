@@ -96,9 +96,14 @@ namespace LibrarieOnline.Areas.Identity.Pages.Account
                     return Page();
                 }
 
+
                 var user = CreateUser();
 
                 user.ProfileImagePath = "/images/profiles/default.png";
+
+                // Salvăm data și ora înregistrării în UTC.
+                user.RegistrationDate = DateTime.UtcNow;
+
 
                 await _userStore.SetUserNameAsync(
                     user,

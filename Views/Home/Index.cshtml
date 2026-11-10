@@ -1,29 +1,207 @@
-﻿
+﻿@model IEnumerable<LibrarieOnline.Models.Book>
+
 @{
     ViewData["Title"] = "Acasă";
+    var books = Model?.ToList() ?? new List<LibrarieOnline.Models.Book>();
 }
 
 <style>
-    .home-hero {
-        background: linear-gradient(135deg, #3b2922, #80583d);
-        color: white;
-        border-radius: 18px;
-        padding: 75px 35px;
-        text-align: center;
+    .book-home {
+        padding: 35px 20px 45px;
         margin-bottom: 45px;
+        border-radius: 20px;
+        background: linear-gradient(135deg, #33231c, #78513a);
+        text-align: center;
+        color: white;
+        overflow: hidden;
     }
 
-    .home-hero h1 {
-        font-size: 2.8rem;
+        .book-home h1 {
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .book-home > p {
+            color: #f4e8dc;
+            margin-bottom: 30px;
+        }
+
+    .book-stage {
+        max-width: 950px;
+        margin: auto;
+        perspective: 1800px;
+    }
+
+    .virtual-book {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 440px;
+        position: relative;
+        border-radius: 12px;
+        box-shadow: 0 22px 45px rgba(0,0,0,.35);
+        transform-style: preserve-3d;
+    }
+
+        .virtual-book::after {
+            content: "";
+            position: absolute;
+            z-index: 3;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 18px;
+            transform: translateX(-50%);
+            background: linear-gradient( 90deg, rgba(70,40,20,.25), rgba(255,255,255,.15), rgba(70,40,20,.28) );
+            pointer-events: none;
+        }
+
+    .book-page {
+        position: relative;
+        background: #f9f0dc;
+        color: #3c2a1f;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        min-width: 0;
+        overflow: hidden;
+        box-shadow: inset 0 0 35px rgba(99,65,35,.12);
+    }
+
+        .book-page:first-child {
+            border-radius: 12px 0 0 12px;
+            border-right: 1px solid #d4bfa0;
+        }
+
+        .book-page:nth-child(2) {
+            border-radius: 0 12px 12px 0;
+        }
+
+        .book-page::before {
+            content: "";
+            position: absolute;
+            inset: 8px;
+            border: 1px solid rgba(125,89,55,.2);
+            pointer-events: none;
+        }
+
+    .book-cover {
+        width: 100%;
+        height: 235px;
+        object-fit: contain;
+        filter: drop-shadow(0 7px 8px rgba(0,0,0,.25));
+        transition: transform .35s ease;
+    }
+
+    .book-page:hover .book-cover {
+        transform: scale(1.045);
+    }
+
+    .book-page h3 {
+        font-family: Georgia, serif;
         font-weight: 700;
-        margin-bottom: 20px;
+        font-size: 1.35rem;
+        margin: 12px 0 6px;
     }
 
-    .home-hero p {
-        font-size: 1.15rem;
-        max-width: 650px;
-        margin: 0 auto 30px;
-        line-height: 1.8;
+    .book-author {
+        font-size: .95rem;
+        color: #70533c;
+        margin-bottom: 5px;
+    }
+
+    .book-price {
+        font-weight: 700;
+        color: #513522;
+        margin-bottom: 12px;
+    }
+
+    .book-page-number {
+        color: #9a8065;
+        font-family: Georgia, serif;
+        font-size: .85rem;
+        margin-top: 12px;
+    }
+
+    .book-navigation {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 25px;
+        margin-top: 24px;
+    }
+
+    .book-nav-button {
+        border: 1px solid #e8cfa6;
+        border-radius: 50%;
+        width: 48px;
+        height: 48px;
+        background: #f9edcf;
+        color: #442c20;
+        font-size: 1.5rem;
+        cursor: pointer;
+        transition: transform .2s, background .2s;
+    }
+
+        .book-nav-button:hover:not(:disabled) {
+            background: #ffc107;
+            transform: scale(1.1);
+        }
+
+        .book-nav-button:disabled {
+            opacity: .35;
+            cursor: not-allowed;
+        }
+
+    .book-counter {
+        color: #f6e7d5;
+        font-size: .95rem;
+    }
+
+    .book-page.turn-next {
+        animation: turnNext .65s ease-in-out;
+        transform-origin: left center;
+    }
+
+    .book-page.turn-back {
+        animation: turnBack .65s ease-in-out;
+        transform-origin: right center;
+    }
+
+    @@keyframes turnNext {
+        0% {
+            transform: rotateY(0deg);
+            opacity: 1;
+        }
+
+        48% {
+            transform: rotateY(-75deg);
+            opacity: .45;
+        }
+
+        100% {
+            transform: rotateY(0deg);
+            opacity: 1;
+        }
+    }
+
+    @@keyframes turnBack {
+        0% {
+            transform: rotateY(0deg);
+            opacity: 1;
+        }
+
+        48% {
+            transform: rotateY(75deg);
+            opacity: .45;
+        }
+
+        100% {
+            transform: rotateY(0deg);
+            opacity: 1;
+        }
     }
 
     .home-section-title {
@@ -40,8 +218,14 @@
         height: 100%;
         background: #fff;
         text-align: center;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 4px 12px rgba(0,0,0,.05);
+        transition: transform .3s, box-shadow .3s;
     }
+
+        .home-feature-card:hover {
+            transform: translateY(-7px);
+            box-shadow: 0 12px 25px rgba(65,40,20,.14);
+        }
 
     .home-feature-icon {
         font-size: 2.4rem;
@@ -65,12 +249,18 @@
         padding: 30px 20px;
         text-align: center;
         height: 100%;
+        transition: transform .3s, box-shadow .3s;
     }
 
-    .home-category-card h4 {
-        font-weight: 600;
-        margin-bottom: 15px;
-    }
+        .home-category-card:hover {
+            transform: translateY(-7px);
+            box-shadow: 0 12px 25px rgba(65,40,20,.12);
+        }
+
+        .home-category-card h4 {
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
 
     .home-bottom {
         text-align: center;
@@ -80,21 +270,119 @@
         margin-top: 45px;
         margin-bottom: 30px;
     }
+
+    @@media (max-width: 600px) {
+        .book-home {
+            padding: 25px 10px;
+        }
+
+        .virtual-book {
+            min-height: 340px;
+        }
+
+        .book-page {
+            padding: 14px 8px;
+        }
+
+        .book-cover {
+            height: 155px;
+        }
+
+        .book-page h3 {
+            font-size: 1rem;
+        }
+
+        .book-author, .book-price {
+            font-size: .8rem;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .book-page.turn-next,
+        .book-page.turn-back {
+            animation: none;
+        }
+    }
 </style>
 
-<section class="home-hero">
+<section class="book-home">
     <h1>Bine ai venit la Librărie Online!</h1>
 
     <p>
-        Descoperă povești captivante, autori consacrați și cărți
-        din numeroase domenii. Explorează colecția noastră și
-        găsește următoarea ta lectură preferată.
+        Deschide o carte, descoperă o poveste și răsfoiește
+        colecția noastră.
     </p>
+
+    @if (books.Any())
+    {
+        <div class="book-stage">
+            <div class="virtual-book" id="virtualBook">
+
+                @for (int i = 0; i < 2; i++)
+                {
+                    <div class="book-page" id="bookPage@(i)">
+                        <img class="book-cover"
+                             id="bookCover@(i)"
+                             alt="Coperta cărții" />
+
+                        <div>
+                            <h3 id="bookTitle@(i)"></h3>
+                            <p class="book-author" id="bookAuthor@(i)"></p>
+                            <p class="book-price" id="bookPrice@(i)"></p>
+
+                            <div class="d-flex flex-wrap justify-content-center gap-2">
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <a id="bookEdit@(i)" class="btn btn-sm btn-warning" href="#">Edit</a>
+                                    <a id="bookDelete@(i)" class="btn btn-sm btn-danger" href="#">Delete</a>
+                                }
+
+                                <a id="bookDetails@(i)" class="btn btn-sm btn-info text-white" href="#">Detalii</a>
+
+                                @if (User.IsInRole("User"))
+                                {
+                                    <a id="bookCart@(i)" class="btn btn-sm btn-success" href="#">🛒 Adaugă în coș</a>
+                                    <a id="bookFavorite@(i)" class="btn btn-sm btn-outline-danger" href="#">❤️ Adaugă la favorite</a>
+                                }
+                            </div>
+                        </div>
+
+                        <span class="book-page-number"
+                              id="bookNumber@(i)"></span>
+                    </div>
+                }
+
+            </div>
+
+            <div class="book-navigation">
+                <button type="button"
+                        class="book-nav-button"
+                        id="previousPages"
+                        aria-label="Paginile anterioare">
+                    &#8592;
+                </button>
+
+                <span class="book-counter"
+                      id="bookCounter"></span>
+
+                <button type="button"
+                        class="book-nav-button"
+                        id="nextPages"
+                        aria-label="Paginile următoare">
+                    &#8594;
+                </button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <p>Nu există încă titluri în catalog.</p>
+    }
 
     <a asp-controller="Catalog"
        asp-action="Index"
-       class="btn btn-warning btn-lg px-4">
-        Explorează catalogul
+       class="btn btn-outline-light mt-4">
+        Explorează catalogul complet
     </a>
 </section>
 
@@ -104,13 +392,10 @@
     </h2>
 
     <div class="row g-4">
-
         <div class="col-md-4">
             <div class="home-feature-card">
                 <div class="home-feature-icon">📚</div>
-
                 <h4>Catalog de cărți</h4>
-
                 <p>
                     Explorează titluri din diferite categorii,
                     consultă descrierile și descoperă
@@ -122,9 +407,7 @@
         <div class="col-md-4">
             <div class="home-feature-card">
                 <div class="home-feature-icon">✍️</div>
-
                 <h4>Autori și edituri</h4>
-
                 <p>
                     Descoperă autorii preferați, editurile
                     disponibile și cărțile asociate acestora.
@@ -135,9 +418,7 @@
         <div class="col-md-4">
             <div class="home-feature-card">
                 <div class="home-feature-icon">❤️</div>
-
                 <h4>Favorite și comenzi</h4>
-
                 <p>
                     Utilizatorii autentificați pot salva
                     cărțile preferate, le pot adăuga în coș
@@ -145,7 +426,6 @@
                 </p>
             </div>
         </div>
-
     </div>
 </section>
 
@@ -155,10 +435,9 @@
     </h2>
 
     <div class="row g-4">
-
         <div class="col-md-4">
             <div class="home-category-card">
-                <div style="font-size: 2.5rem;">📖</div>
+                <div style="font-size:2.5rem;">📖</div>
                 <h4>Literatură</h4>
                 <p>
                     Romane clasice, povești memorabile
@@ -169,7 +448,7 @@
 
         <div class="col-md-4">
             <div class="home-category-card">
-                <div style="font-size: 2.5rem;">🧠</div>
+                <div style="font-size:2.5rem;">🧠</div>
                 <h4>Filosofie</h4>
                 <p>
                     Idei, reflecții și cărți care
@@ -180,7 +459,7 @@
 
         <div class="col-md-4">
             <div class="home-category-card">
-                <div style="font-size: 2.5rem;">🌍</div>
+                <div style="font-size:2.5rem;">🌍</div>
                 <h4>Istorie și cultură</h4>
                 <p>
                     Descoperă epoci, civilizații
@@ -188,15 +467,25 @@
                 </p>
             </div>
         </div>
-
     </div>
 
     <div class="text-center mt-4">
-        <a asp-controller="Categories"
-           asp-action="Index"
-           class="btn btn-outline-dark">
-            Vezi toate categoriile
-        </a>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-controller="AdminOrders"
+               asp-action="Index"
+               class="btn btn-outline-dark">
+                Vezi toate comenzile
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Orders"
+               asp-action="Index"
+               class="btn btn-outline-dark">
+                Vezi istoricul comenzilor tale
+            </a>
+        }
     </div>
 </section>
 
@@ -207,9 +496,173 @@
         Răsfoiește catalogul și descoperă o nouă poveste.
     </p>
 
-    <a asp-controller="Catalog"
-       asp-action="Index"
-       class="btn btn-warning btn-lg">
-        Descoperă cărțile
-    </a>
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-controller="AdminUsers"
+           asp-action="Index"
+           class="btn btn-warning btn-lg">
+            Vezi înregistrările și logările
+        </a>
+    }
+    else
+    {
+
+        @if (!User.Identity.IsAuthenticated)
+        {
+            <a asp-area="Identity"
+               asp-page="/Account/Login"
+               asp-route-returnUrl="@Url.Action("Index", "Home")"
+               class="btn btn-warning btn-lg">
+                Vezi recomandările noastre pentru tine
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Home"
+               asp-action="Recomandari"
+               class="btn btn-warning btn-lg">
+                Vezi recomandările noastre pentru tine
+            </a>
+        }
+
+    }
 </section>
+
+@if (books.Any())
+{
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const books = [
+                                @foreach (var book in books)
+                {
+                    var imagePath =
+                    LibrarieOnline.Services.BookImageHelper
+                    .GetImagePath(book.Title);
+
+                    <text>
+                        {
+                            title: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(book.Title)),
+                            author: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(book.Author?.Name ?? "Autor necunoscut")),
+                            price: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(book.Price.ToString("0.00") + " RON")),
+                            image: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(imagePath)),
+                            details: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Detalii", "Catalog", new { id = book.BookId }))),
+                            edit: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Edit", "Books", new { id = book.BookId }))),
+                            deleteUrl: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Delete", "Books", new { id = book.BookId }))),
+                            cart: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("AddToCart", "Cos", new { id = book.BookId }))),
+                            favorite: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Add", "Favorites", new { id = book.BookId })))
+                                                    },
+                    </text>
+                                }
+                            ];
+
+            let currentIndex = 0;
+            let animating = false;
+
+            const pageElements = [
+                document.getElementById("bookPage0"),
+                document.getElementById("bookPage1")
+            ];
+
+            function renderPages() {
+                for (let side = 0; side < 2; side++) {
+                    const index = currentIndex + side;
+                    const book = books[index];
+                    const page = pageElements[side];
+
+                    if (!book) {
+                        page.style.visibility = "visible";
+                        page.style.opacity = "0.35";
+                        page.querySelectorAll("img, h3, p, a, .book-page-number").forEach(el => el.style.visibility = "hidden");
+                        continue;
+                    }
+
+                    page.style.visibility = "visible";
+                    page.style.opacity = "1";
+                    page.querySelectorAll("img, h3, p, a, .book-page-number").forEach(el => el.style.visibility = "visible");
+
+                    document.getElementById("bookCover" + side).src = book.image;
+                    document.getElementById("bookCover" + side).alt =
+                        "Coperta cărții " + book.title;
+
+                    document.getElementById("bookTitle" + side).textContent =
+                        book.title;
+
+                    document.getElementById("bookAuthor" + side).textContent =
+                        book.author;
+
+                    document.getElementById("bookPrice" + side).textContent =
+                        book.price;
+
+                    document.getElementById("bookDetails" + side).href =
+                        book.details;
+
+                    const editButton = document.getElementById("bookEdit" + side);
+                    if (editButton) editButton.href = book.edit;
+
+                    const deleteButton = document.getElementById("bookDelete" + side);
+                    if (deleteButton) deleteButton.href = book.deleteUrl;
+
+                    const cartButton = document.getElementById("bookCart" + side);
+                    if (cartButton) cartButton.href = book.cart;
+
+                    const favoriteButton = document.getElementById("bookFavorite" + side);
+                    if (favoriteButton) favoriteButton.href = book.favorite;
+
+                    document.getElementById("bookNumber" + side).textContent =
+                        "Pagina " + (index + 1);
+                }
+
+                document.getElementById("previousPages").disabled =
+                    currentIndex === 0;
+
+                document.getElementById("nextPages").disabled =
+                    currentIndex + 2 >= books.length;
+
+                document.getElementById("bookCounter").textContent =
+                    (Math.floor(currentIndex / 2) + 1) +
+                    " / " + Math.ceil(books.length / 2);
+            }
+
+            function turnPages(direction) {
+                if (animating) return;
+
+                const nextIndex = currentIndex + direction * 2;
+
+                if (nextIndex < 0 || nextIndex >= books.length) return;
+
+                animating = true;
+
+                const page = direction > 0
+                    ? pageElements[1]
+                    : pageElements[0];
+
+                page.classList.add(
+                    direction > 0 ? "turn-next" : "turn-back"
+                );
+
+                setTimeout(function () {
+                    currentIndex = nextIndex;
+                    renderPages();
+                }, 325);
+
+                setTimeout(function () {
+                    page.classList.remove("turn-next", "turn-back");
+                    animating = false;
+                }, 660);
+            }
+
+            document.getElementById("previousPages")
+                .addEventListener("click", function () {
+                    turnPages(-1);
+                });
+
+            document.getElementById("nextPages")
+                .addEventListener("click", function () {
+                    turnPages(1);
+                });
+
+            renderPages();
+        });
+    </script>
+}

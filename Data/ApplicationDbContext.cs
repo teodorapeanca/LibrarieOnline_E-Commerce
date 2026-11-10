@@ -1,4 +1,5 @@
-﻿using LibrarieOnline.Models;
+﻿
+using LibrarieOnline.Models;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,7 +7,8 @@ namespace LibrarieOnline.Data
 {
     public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
-        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        public ApplicationDbContext(
+            DbContextOptions<ApplicationDbContext> options)
             : base(options)
         {
         }
@@ -26,6 +28,19 @@ namespace LibrarieOnline.Data
         public DbSet<OrderItem> OrderItems { get; set; }
 
         public DbSet<Favorite> Favorites { get; set; }
+
         public DbSet<CartItem> CartItems { get; set; }
+
+        // Istoricul autentificărilor utilizatorilor.
+        public DbSet<LoginHistory> LoginHistories { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<OrderItem>()
+                .Property(o => o.UnitPrice)
+                .HasColumnType("decimal(18,2)");
+        }
     }
 }

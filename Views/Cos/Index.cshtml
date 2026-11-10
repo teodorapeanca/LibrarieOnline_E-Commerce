@@ -43,16 +43,16 @@ else
                     <td>@item.TotalPrice.ToString("0.00") RON</td>
                     <td>
                         <a asp-controller="Cos"
-                               asp-action="AddToCart"
-                               asp-route-id="@item.Book.BookId"
-                               class="btn btn-sm btn-success">
+                           asp-action="AddToCart"
+                           asp-route-id="@item.Book.BookId"
+                           class="btn btn-sm btn-success">
                             +
                         </a>
 
                         <a asp-controller="Cos"
-                               asp-action="RemoveFromCart"
-                               asp-route-id="@item.Book.BookId"
-                               class="btn btn-sm btn-danger">
+                           asp-action="RemoveFromCart"
+                           asp-route-id="@item.Book.BookId"
+                           class="btn btn-sm btn-danger">
                             -
                         </a>
                     </td>
@@ -65,15 +65,25 @@ else
         Total: @total.ToString("0.00") RON
     </h4>
 
-    <a asp-controller="Cos"
-           asp-action="FinalizeazaComanda"
-           class="btn btn-primary mt-3">
-        Finalizează comanda de @total.ToString("0.00") RON
-    </a>
+    <div class="d-flex flex-wrap gap-2 mt-3">
 
-    <a asp-controller="Cos"
+        <form asp-controller="Cos"
+              asp-action="FinalizeazaComanda"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            <button type="submit"
+                    class="btn btn-primary">
+                Finalizează comanda de @total.ToString("0.00") RON
+            </button>
+        </form>
+
+        <a asp-controller="Cos"
            asp-action="Clear"
-           class="btn btn-outline-danger mt-3 ms-2">
-        Golește coșul
-    </a>
+           class="btn btn-outline-danger">
+            Golește coșul
+        </a>
+
+    </div>
 }
