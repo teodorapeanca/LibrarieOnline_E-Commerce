@@ -31,13 +31,18 @@ namespace LibrarieOnline.Data
 
         public DbSet<CartItem> CartItems { get; set; }
 
-        // Istoricul autentificărilor utilizatorilor.
+        // Istoricul autentificarilor utilizatorilor.
         public DbSet<LoginHistory> LoginHistories { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
+            // Folosim tabelul existent pentru utilizatorii Identity.
+            modelBuilder.Entity<ApplicationUser>()
+                .ToTable("AspNetUsers");
+
+            // Configurarea pretului pentru produsele din comenzi.
             modelBuilder.Entity<OrderItem>()
                 .Property(o => o.UnitPrice)
                 .HasColumnType("decimal(18,2)");

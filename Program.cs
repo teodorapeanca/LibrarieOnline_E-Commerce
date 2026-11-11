@@ -1,6 +1,5 @@
 
 using LibrarieOnline.Data;
-using LibrarieOnline.Models;
 using LibrarieOnline.Repositories;
 using LibrarieOnline.Services;
 using Microsoft.AspNetCore.Identity;
@@ -10,14 +9,15 @@ using ApplicationUser = LibrarieOnline.Models.ApplicationUser;
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+    ?? throw new InvalidOperationException(
+        "Connection string 'DefaultConnection' not found.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-// Identity cu ApplicationUser
+// Identity cu ApplicationUser.
 // Nu solicitam confirmarea adresei de email.
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 {
@@ -73,7 +73,7 @@ app.MapControllerRoute(
 
 app.MapRazorPages();
 
-// Configurarea rolurilor utilizatorilor
+// Configurarea rolurilor utilizatorilor.
 using (var scope = app.Services.CreateScope())
 {
     var roleManager =
@@ -160,6 +160,5 @@ using (var scope = app.Services.CreateScope())
         }
     }
 }
-
 
 app.Run();

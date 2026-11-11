@@ -303,6 +303,168 @@
             animation: none;
         }
     }
+
+    /* Portrete literare si citate - vizibile pentru toate rolurile */
+    .reading-showcase {
+        position: relative;
+        min-height: 330px;
+        padding: 35px 235px;
+        border-radius: 22px;
+        background: linear-gradient(135deg, #fffaf2, #efe3d2);
+        border: 1px solid #e8d7bf;
+        box-shadow: 0 12px 30px rgba(65,40,20,.08);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+    }
+
+    .reading-quote {
+        max-width: 650px;
+        text-align: center;
+        transition: opacity .45s ease, transform .45s ease;
+    }
+
+        .reading-quote.is-changing {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+
+    .reading-quote-mark {
+        font: 4rem Georgia, serif;
+        color: #aa8054;
+        line-height: .8;
+    }
+
+    .reading-quote-text {
+        font: italic clamp(1.2rem, 2.3vw, 1.8rem)/1.5 Georgia, serif;
+        color: #493023;
+        margin: 15px 0;
+    }
+
+    .reading-quote-author {
+        color: #86664d;
+        font-size: .95rem;
+    }
+
+    .reading-sticker {
+        position: absolute;
+        top: 50%;
+        width: 185px;
+        height: 255px;
+        padding: 8px;
+        border-radius: 18px;
+        background: #fff;
+        border: 1px solid #e8dfd4;
+        box-shadow: 0 8px 22px rgba(73,48,35,.13);
+        transition: opacity .45s ease, transform .45s ease;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .reading-sticker-left {
+        left: 24px;
+        transform: translateY(-50%) rotate(-4deg);
+    }
+
+    .reading-sticker-right {
+        right: 24px;
+        transform: translateY(-50%) rotate(4deg);
+    }
+
+    .reading-sticker-left.is-changing {
+        opacity: 0;
+        transform: translateY(-50%) scale(.9) rotate(-10deg);
+    }
+
+    .reading-sticker-right.is-changing {
+        opacity: 0;
+        transform: translateY(-50%) scale(.9) rotate(10deg);
+    }
+
+    .reading-sticker-art {
+        display: block;
+        width: 100%;
+        height: 210px;
+        object-fit: contain;
+        border-radius: 12px;
+    }
+
+    .reading-sticker-label {
+        display: block;
+        color: #59412e;
+        font-size: .86rem;
+        font-weight: 700;
+        margin-top: 7px;
+        text-align: center;
+    }
+
+    @@media (max-width: 850px) {
+        .reading-showcase {
+            padding: 280px 18px 28px;
+            min-height: 450px;
+        }
+
+        .reading-sticker {
+            top: 18px;
+            width: 145px;
+            height: 215px;
+        }
+
+        .reading-sticker-art {
+            height: 170px;
+        }
+
+        .reading-sticker-left {
+            left: calc(50% - 155px);
+            transform: rotate(-4deg);
+        }
+
+        .reading-sticker-right {
+            right: calc(50% - 155px);
+            transform: rotate(4deg);
+        }
+
+        .reading-sticker-left.is-changing {
+            transform: scale(.9) rotate(-10deg);
+        }
+
+        .reading-sticker-right.is-changing {
+            transform: scale(.9) rotate(10deg);
+        }
+    }
+
+    @@media (max-width: 380px) {
+        .reading-sticker {
+            width: 125px;
+            height: 195px;
+        }
+
+        .reading-sticker-art {
+            height: 150px;
+        }
+
+        .reading-sticker-left {
+            left: 12px;
+        }
+
+        .reading-sticker-right {
+            right: 12px;
+        }
+
+        .reading-showcase {
+            padding-top: 245px;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .reading-quote, .reading-sticker {
+            transition: none;
+        }
+    }
 </style>
 
 <section class="book-home">
@@ -387,44 +549,20 @@
 </section>
 
 <section class="mb-5">
-    <h2 class="home-section-title">
-        Ce poți descoperi în librăria noastră?
-    </h2>
-
-    <div class="row g-4">
-        <div class="col-md-4">
-            <div class="home-feature-card">
-                <div class="home-feature-icon">📚</div>
-                <h4>Catalog de cărți</h4>
-                <p>
-                    Explorează titluri din diferite categorii,
-                    consultă descrierile și descoperă
-                    informații despre fiecare carte.
-                </p>
-            </div>
+    <h2 class="home-section-title">Personaje și gânduri printre pagini</h2>
+    <div class="reading-showcase" aria-label="Citate despre lectură și personaje literare">
+        <div class="reading-sticker reading-sticker-left" id="readingStickerLeft" aria-hidden="true">
+            <img class="reading-sticker-art" id="readingArtLeft" src="~/images/personaje/ion.png" alt="" />
+            <span class="reading-sticker-label" id="readingLabelLeft">Ion</span>
         </div>
-
-        <div class="col-md-4">
-            <div class="home-feature-card">
-                <div class="home-feature-icon">✍️</div>
-                <h4>Autori și edituri</h4>
-                <p>
-                    Descoperă autorii preferați, editurile
-                    disponibile și cărțile asociate acestora.
-                </p>
-            </div>
+        <div class="reading-quote" id="readingQuote" aria-live="off">
+            <div class="reading-quote-mark">“</div>
+            <p class="reading-quote-text" id="readingQuoteText">O carte ne ajută să descoperim vieți diferite de a noastră.</p>
+            <div class="reading-quote-author" id="readingQuoteAuthor">Gând despre lectură</div>
         </div>
-
-        <div class="col-md-4">
-            <div class="home-feature-card">
-                <div class="home-feature-icon">❤️</div>
-                <h4>Favorite și comenzi</h4>
-                <p>
-                    Utilizatorii autentificați pot salva
-                    cărțile preferate, le pot adăuga în coș
-                    și pot plasa comenzi.
-                </p>
-            </div>
+        <div class="reading-sticker reading-sticker-right" id="readingStickerRight" aria-hidden="true">
+            <img class="reading-sticker-art" id="readingArtRight" src="~/images/personaje/ana.png" alt="" />
+            <span class="reading-sticker-label" id="readingLabelRight">Ana</span>
         </div>
     </div>
 </section>
@@ -534,7 +672,7 @@
         document.addEventListener("DOMContentLoaded", function () {
 
             const books = [
-                                @foreach (var book in books)
+                                                @foreach (var book in books)
                 {
                     var imagePath =
                     LibrarieOnline.Services.BookImageHelper
@@ -551,10 +689,10 @@
                             deleteUrl: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Delete", "Books", new { id = book.BookId }))),
                             cart: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("AddToCart", "Cos", new { id = book.BookId }))),
                             favorite: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Add", "Favorites", new { id = book.BookId })))
-                                                    },
+                                                                                    },
                     </text>
-                                }
-                            ];
+                                                }
+                                            ];
 
             let currentIndex = 0;
             let animating = false;
@@ -666,3 +804,42 @@
         });
     </script>
 }
+
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Texte originale despre lectura; nu sunt citate atribuite autorilor cartilor.
+        const imageBase = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Content("~/images/personaje/")));
+        const slides = [
+            { quote: "O carte ne ajută să descoperim vieți diferite de a noastră.", left: "ion.png", leftName: "Ion", right: "ana.png", rightName: "Ana" },
+            { quote: "Prin lectură, înțelegem mai bine oamenii și alegerile lor.", left: "felix.png", leftName: "Felix", right: "otilia.png", rightName: "Otilia" },
+            { quote: "Fiecare poveste ne oferă o nouă perspectivă asupra lumii.", left: "nica.png", leftName: "Nică", right: "smaranda.png", rightName: "Smaranda" },
+            { quote: "Uneori, cele mai mari aventuri încep cu o singură pagină.", left: "don_quijote.png", leftName: "Don Quijote", right: "sancho_panza.png", rightName: "Sancho Panza" },
+            { quote: "Cărțile ne învață să ascultăm și poveștile celorlalți.", left: "jane_eyre.png", leftName: "Jane Eyre", right: "rochester.png", rightName: "Rochester" }
+        ];
+        const quoteBox = document.getElementById("readingQuote");
+        const left = document.getElementById("readingStickerLeft");
+        const right = document.getElementById("readingStickerRight");
+        if (!quoteBox || !left || !right) return;
+        let index = 0;
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        setInterval(function () {
+            if (document.hidden) return;
+            quoteBox.classList.add("is-changing");
+            left.classList.add("is-changing");
+            right.classList.add("is-changing");
+            setTimeout(function () {
+                index = (index + 1) % slides.length;
+                const slide = slides[index];
+                document.getElementById("readingQuoteText").textContent = slide.quote;
+                document.getElementById("readingArtLeft").src = imageBase + slide.left;
+                document.getElementById("readingLabelLeft").textContent = slide.leftName;
+                document.getElementById("readingArtRight").src = imageBase + slide.right;
+                document.getElementById("readingLabelRight").textContent = slide.rightName;
+                quoteBox.classList.remove("is-changing");
+                left.classList.remove("is-changing");
+                right.classList.remove("is-changing");
+            }, reducedMotion ? 0 : 450);
+        }, 4000);
+    });
+</script>
