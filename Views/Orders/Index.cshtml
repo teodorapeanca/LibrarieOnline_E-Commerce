@@ -33,6 +33,9 @@ else
 {
     @foreach (var order in Model)
     {
+        var hasPendingPreorders =
+            order.OrderItems.Any(item => item.PendingQuantity > 0);
+
         <div class="card shadow-sm mb-4">
 
             <div class="card-header bg-light">
@@ -46,46 +49,82 @@ else
                         Data: @order.OrderDate.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
                     </span>
 
+                    @if (hasPendingPreorders)
+                    {
+                        <span class="badge bg-warning text-dark">
+                            Precomandă
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success">
+                            În procesare
+                        </span>
+                    }
+
                 </div>
             </div>
 
             <div class="card-body">
 
-                <table class="table table-bordered table-striped">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped">
 
-                    <thead>
-                        <tr>
-                            <th>Carte</th>
-                            <th>Preț unitar</th>
-                            <th>Cantitate</th>
-                            <th>Total</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @foreach (var item in order.OrderItems)
-                        {
+                        <thead>
                             <tr>
-                                <td>
-                                    @(item.Book?.Title ?? "Carte indisponibilă")
-                                </td>
-
-                                <td>
-                                    @item.UnitPrice.ToString("0.00") RON
-                                </td>
-
-                                <td>
-                                    @item.Quantity
-                                </td>
-
-                                <td>
-                                    @((item.Quantity * item.UnitPrice).ToString("0.00")) RON
-                                </td>
+                                <th>Carte</th>
+                                <th>Preț unitar</th>
+                                <th>Cantitate</th>
+                                <th>Total</th>
+                                <th>Status</th>
                             </tr>
-                        }
-                    </tbody>
+                        </thead>
 
-                </table>
+                        <tbody>
+                            @foreach (var item in order.OrderItems)
+                            {
+                                <tr>
+                                    <td>
+                                        @(item.Book?.Title ?? "Carte indisponibilă")
+                                    </td>
+
+                                    <td>
+                                        @item.UnitPrice.ToString("0.00") RON
+                                    </td>
+
+                                    <td>
+                                        @item.Quantity
+                                    </td>
+
+                                    <td>
+                                        @((item.Quantity * item.UnitPrice).ToString("0.00")) RON
+                                    </td>
+
+                                    <td>
+                                        @if (item.PendingQuantity > 0)
+                                        {
+                                            <span class="badge bg-warning text-dark">
+                                                Precomandă
+                                            </span>
+
+                                            <div class="small text-muted mt-1">
+                                                @item.PendingQuantity exemplar(e)
+                                                în așteptare
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">
+                                                În procesare
+                                            </span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
 
                 <div class="text-end mt-3">
                     <h5 class="fw-bold">

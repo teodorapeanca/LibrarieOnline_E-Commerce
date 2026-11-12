@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace LibrarieOnline.Models
@@ -18,6 +19,9 @@ namespace LibrarieOnline.Models
         [Display(Name = "Preț")]
         public decimal Price { get; set; }
 
+        [Display(Name = "Stoc")]
+        public int Stock { get; set; } = 0;
+
         [Required(ErrorMessage = "Autorul este obligatoriu.")]
         [Display(Name = "Autor")]
         public int AuthorId { get; set; }
@@ -29,6 +33,7 @@ namespace LibrarieOnline.Models
         [Required(ErrorMessage = "Editura este obligatorie.")]
         [Display(Name = "Editură")]
         public int PublisherId { get; set; }
+
         [Display(Name = "Descriere")]
         public string? Description { get; set; }
 
@@ -39,6 +44,8 @@ namespace LibrarieOnline.Models
         public Author? Author { get; set; }
         public Category? Category { get; set; }
         public Publisher? Publisher { get; set; }
-        public ICollection<Review> Reviews { get; set; } = new List<Review>();
+
+        public ICollection<Review> Reviews { get; set; }
+            = new List<Review>();
     }
 }

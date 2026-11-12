@@ -1,0 +1,90 @@
+﻿@model IEnumerable<LibrarieOnline.Models.Notification>
+
+@{
+    ViewData["Title"] = "Notificările mele";
+    var unreadCount = Model.Count(n => !n.IsRead);
+}
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>🔔 Notificările mele</h2>
+
+        @if (unreadCount > 0)
+        {
+            <form asp-controller="Notifications"
+                  asp-action="MarkAllAsRead"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <button type="submit"
+                        class="btn btn-outline-primary">
+                    Marchează toate ca citite
+                </button>
+            </form>
+        }
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            Nu ai notificări momentan.
+        </div>
+    }
+    else
+    {
+        @foreach (var notification in Model)
+        {
+            <div class="card mb-3 shadow-sm
+                @(notification.IsRead ? "" : "border-primary")">
+
+                <div class="card-body">
+
+                    <div class="d-flex justify-content-between
+                        align-items-start gap-3">
+
+                        <div>
+                            <p class="mb-2">
+                                @notification.Message
+                            </p>
+
+                            
+                            <small class="text-muted">
+                                @notification.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy, 'ora' HH:mm")
+                            </small>
+
+
+                            @if (!notification.IsRead)
+                            {
+                                <span class="badge bg-primary ms-2">
+                                    Nouă
+                                </span>
+                            }
+                        </div>
+
+                        @if (!notification.IsRead)
+                        {
+                            <form asp-controller="Notifications"
+                                  asp-action="MarkAsRead"
+                                  method="post">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@notification.NotificationId" />
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-success">
+                                    Marchează citită
+                                </button>
+                            </form>
+                        }
+
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>

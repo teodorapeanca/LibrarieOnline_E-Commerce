@@ -1,4 +1,5 @@
-﻿using LibrarieOnline.Models;
+﻿
+using LibrarieOnline.Models;
 using LibrarieOnline.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,7 +20,9 @@ namespace LibrarieOnline.Controllers
         {
             if (!string.IsNullOrEmpty(searchTerm))
             {
-                var searchedBooks = await _bookService.SearchBooks(searchTerm);
+                var searchedBooks =
+                    await _bookService.SearchBooks(searchTerm);
+
                 return View(searchedBooks);
             }
 
@@ -47,9 +50,20 @@ namespace LibrarieOnline.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create()
         {
-            ViewBag.Authors = new SelectList(await _bookService.GetAuthors(), "AuthorId", "Name");
-            ViewBag.Categories = new SelectList(await _bookService.GetCategories(), "CategoryId", "Name");
-            ViewBag.Publishers = new SelectList(await _bookService.GetPublishers(), "PublisherId", "Name");
+            ViewBag.Authors = new SelectList(
+                await _bookService.GetAuthors(),
+                "AuthorId",
+                "Name");
+
+            ViewBag.Categories = new SelectList(
+                await _bookService.GetCategories(),
+                "CategoryId",
+                "Name");
+
+            ViewBag.Publishers = new SelectList(
+                await _bookService.GetPublishers(),
+                "PublisherId",
+                "Name");
 
             return View(new Book());
         }
@@ -62,12 +76,25 @@ namespace LibrarieOnline.Controllers
             if (ModelState.IsValid)
             {
                 await _bookService.AddBook(book);
-                return RedirectToAction(nameof(Index));
+
+                // Dupa adaugare, revenim la Catalogul Admin.
+                return RedirectToAction("Index", "Catalog");
             }
 
-            ViewBag.Authors = new SelectList(await _bookService.GetAuthors(), "AuthorId", "Name");
-            ViewBag.Categories = new SelectList(await _bookService.GetCategories(), "CategoryId", "Name");
-            ViewBag.Publishers = new SelectList(await _bookService.GetPublishers(), "PublisherId", "Name");
+            ViewBag.Authors = new SelectList(
+                await _bookService.GetAuthors(),
+                "AuthorId",
+                "Name");
+
+            ViewBag.Categories = new SelectList(
+                await _bookService.GetCategories(),
+                "CategoryId",
+                "Name");
+
+            ViewBag.Publishers = new SelectList(
+                await _bookService.GetPublishers(),
+                "PublisherId",
+                "Name");
 
             return View(book);
         }
@@ -87,9 +114,20 @@ namespace LibrarieOnline.Controllers
                 return NotFound();
             }
 
-            ViewBag.Authors = new SelectList(await _bookService.GetAuthors(), "AuthorId", "Name");
-            ViewBag.Categories = new SelectList(await _bookService.GetCategories(), "CategoryId", "Name");
-            ViewBag.Publishers = new SelectList(await _bookService.GetPublishers(), "PublisherId", "Name");
+            ViewBag.Authors = new SelectList(
+                await _bookService.GetAuthors(),
+                "AuthorId",
+                "Name");
+
+            ViewBag.Categories = new SelectList(
+                await _bookService.GetCategories(),
+                "CategoryId",
+                "Name");
+
+            ViewBag.Publishers = new SelectList(
+                await _bookService.GetPublishers(),
+                "PublisherId",
+                "Name");
 
             return View(book);
         }
@@ -107,12 +145,24 @@ namespace LibrarieOnline.Controllers
             if (ModelState.IsValid)
             {
                 await _bookService.UpdateBook(book);
+
                 return RedirectToAction("Index", "Catalog");
             }
 
-            ViewBag.Authors = new SelectList(await _bookService.GetAuthors(), "AuthorId", "Name");
-            ViewBag.Categories = new SelectList(await _bookService.GetCategories(), "CategoryId", "Name");
-            ViewBag.Publishers = new SelectList(await _bookService.GetPublishers(), "PublisherId", "Name");
+            ViewBag.Authors = new SelectList(
+                await _bookService.GetAuthors(),
+                "AuthorId",
+                "Name");
+
+            ViewBag.Categories = new SelectList(
+                await _bookService.GetCategories(),
+                "CategoryId",
+                "Name");
+
+            ViewBag.Publishers = new SelectList(
+                await _bookService.GetPublishers(),
+                "PublisherId",
+                "Name");
 
             return View(book);
         }
@@ -141,13 +191,17 @@ namespace LibrarieOnline.Controllers
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             await _bookService.DeleteBook(id);
+
             return RedirectToAction("Index", "Catalog");
         }
 
         [Authorize]
         public IActionResult AddToCart(int id)
         {
-            return RedirectToAction("AddToCart", "Cos", new { id = id });
+            return RedirectToAction(
+                "AddToCart",
+                "Cos",
+                new { id = id });
         }
     }
 }

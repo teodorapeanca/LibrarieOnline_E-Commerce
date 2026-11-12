@@ -8,6 +8,7 @@ using LibrarieOnline.Data;
 using LibrarieOnline.Models;
 using LibrarieOnline.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,13 +19,16 @@ namespace LibrarieOnline.Controllers
     {
         private readonly IBookService _bookService;
         private readonly ApplicationDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public CosController(
             IBookService bookService,
-            ApplicationDbContext context)
+            ApplicationDbContext context,
+            UserManager<ApplicationUser> userManager)
         {
             _bookService = bookService;
             _context = context;
+            _userManager = userManager;
         }
 
         private string GetUserId()
@@ -106,13 +110,9 @@ namespace LibrarieOnline.Controllers
             if (cartItem != null)
             {
                 if (cartItem.Quantity > 1)
-                {
                     cartItem.Quantity--;
-                }
                 else
-                {
                     _context.CartItems.Remove(cartItem);
-                }
 
                 await _context.SaveChangesAsync();
             }
@@ -141,6 +141,10 @@ namespace LibrarieOnline.Controllers
         {
             var userId = GetUserId();
 
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable);
+
             var cartItems = await _context.CartItems
                 .Where(c => c.UserId == userId)
                 .ToListAsync();
@@ -158,10 +162,14 @@ namespace LibrarieOnline.Controllers
                 OrderItems = new List<OrderItem>()
             };
 
+            // Administratori care vor primi alarmele de stoc.
+            var admins = await _userManager.GetUsersInRoleAsync("Admin");
+
             foreach (var cartItem in cartItems)
             {
-                var book = await _bookService.GetBookById(
-                    cartItem.BookId);
+                var book = await _context.Books
+                    .FirstOrDefaultAsync(
+                        b => b.BookId == cartItem.BookId);
 
                 if (book == null)
                 {
@@ -171,19 +179,59 @@ namespace LibrarieOnline.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
+                if (cartItem.Quantity <= 0)
+                {
+                    TempData["Message"] =
+                        "Cantitatea comandată nu este validă.";
+
+                    return RedirectToAction(nameof(Index));
+                }
+
+                int oldStock = book.Stock;
+
+                int availableStock = Math.Max(0, oldStock);
+
+                int pendingQuantity = Math.Max(
+                    0,
+                    cartItem.Quantity - availableStock);
+
                 order.OrderItems.Add(new OrderItem
                 {
                     BookId = book.BookId,
                     Quantity = cartItem.Quantity,
-                    UnitPrice = book.Price
+                    UnitPrice = book.Price,
+                    IsPreorder = pendingQuantity > 0,
+                    PendingQuantity = pendingQuantity
                 });
+
+                // Stocul poate deveni negativ pentru precomenzi.
+                book.Stock = checked(book.Stock - cartItem.Quantity);
+
+                // Alarmă numai când stocul trece
+                // de la pozitiv la 0 sau negativ.
+
+                if (oldStock >= 0 && book.Stock <= 0)
+
+                {
+                    foreach (var admin in admins)
+                    {
+                        _context.Notifications.Add(new Notification
+                        {
+                            UserId = admin.Id,
+                            Order = order,
+                            Message =
+                                $"⚠️ Alarmă stoc: Cartea „{book.Title}” " +
+                                "a ajuns la stoc 0 sau negativ. " +
+                                "Este necesară verificarea reaprovizionării.",
+                            CreatedAt = DateTime.UtcNow,
+                            IsRead = false
+                        });
+                    }
+                }
             }
 
             order.TotalAmount = order.OrderItems.Sum(
                 item => item.Quantity * item.UnitPrice);
-
-            await using var transaction =
-                await _context.Database.BeginTransactionAsync();
 
             _context.Orders.Add(order);
             _context.CartItems.RemoveRange(cartItems);
@@ -191,8 +239,14 @@ namespace LibrarieOnline.Controllers
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
 
-            TempData["Message"] =
-                "Comanda a fost finalizată cu succes!";
+            bool hasPreorders = order.OrderItems
+                .Any(item => item.IsPreorder);
+
+            TempData["Message"] = hasPreorders
+                ? "Comanda a fost înregistrată cu succes! " +
+                  "Produsele aflate în precomandă vor fi " +
+                  "procesate după reaprovizionare."
+                : "Comanda a fost finalizată cu succes!";
 
             return RedirectToAction(nameof(Index));
         }

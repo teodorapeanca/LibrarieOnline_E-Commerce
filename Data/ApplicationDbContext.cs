@@ -31,6 +31,9 @@ namespace LibrarieOnline.Data
 
         public DbSet<CartItem> CartItems { get; set; }
 
+        public DbSet<Notification> Notifications { get; set; }
+
+
         // Istoricul autentificarilor utilizatorilor.
         public DbSet<LoginHistory> LoginHistories { get; set; }
 

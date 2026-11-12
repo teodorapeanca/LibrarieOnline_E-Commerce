@@ -1,5 +1,25 @@
 ﻿
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using LibrarieOnline.Data
+@using LibrarieOnline.Models
+
+@inject ApplicationDbContext NotificationDb
+@inject UserManager<ApplicationUser> NotificationUserManager
+
+@{
+    int unreadNotifications = 0;
+
+    if (User.Identity?.IsAuthenticated == true)
+    {
+        var currentUserId = NotificationUserManager.GetUserId(User);
+
+        unreadNotifications = await NotificationDb.Notifications
+            .CountAsync(n =>
+                n.UserId == currentUserId &&
+                !n.IsRead);
+    }
+}
 
 <!DOCTYPE html>
 <html lang="ro">
@@ -16,12 +36,23 @@
     <link rel="stylesheet"
           href="~/css/site.css"
           asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/LibrarieOnline.styles.css"
+          asp-append-version="true" />
+          
+<style>
+    header.sticky-top {
+        z-index: 1030;
+        background-color: white;
+    }
+</style>
+
 </head>
 
 <body>
     <header class="sticky-top">
-        <nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom box-shadow mb-3">
-
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">
 
                 <a class="navbar-brand"
@@ -37,7 +68,6 @@
                         aria-controls="navbarSupportedContent"
                         aria-expanded="false"
                         aria-label="Toggle navigation">
-
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
@@ -61,32 +91,36 @@
                             </a>
                         </li>
 
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="Authors"
-                               asp-action="Index">
-                                Autori
-                            </a>
-                        </li>
+                        @* Meniuri vizibile doar pentru Admin *@
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark"
+                                   asp-controller="Authors"
+                                   asp-action="Index">
+                                    Autori
+                                </a>
+                            </li>
 
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="Categories"
-                               asp-action="Index">
-                                Categorii
-                            </a>
-                        </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark"
+                                   asp-controller="Categories"
+                                   asp-action="Index">
+                                    Categorii
+                                </a>
+                            </li>
 
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="Publishers"
-                               asp-action="Index">
-                                Edituri
-                            </a>
-                        </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark"
+                                   asp-controller="Publishers"
+                                   asp-action="Index">
+                                    Edituri
+                                </a>
+                            </li>
+                        }
 
-                        @* Coș și Favorite sunt ascunse pentru Admin *@
-                        @if (!User.IsInRole("Admin"))
+                        @* Meniuri vizibile doar pentru User *@
+                        @if (User.IsInRole("User"))
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-dark"
@@ -100,7 +134,27 @@
                                 <a class="nav-link text-dark"
                                    asp-controller="Favorites"
                                    asp-action="Index">
-                                    ❤ Favorite
+                                    Favorite
+                                </a>
+                            </li>
+                        }
+
+                        @* Notificari pentru utilizatorii autentificati *@
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark"
+                                   asp-controller="Notifications"
+                                   asp-action="Index">
+
+                                    🔔 Notificări
+
+                                    @if (unreadNotifications > 0)
+                                    {
+                                        <span class="badge bg-danger">
+                                            @unreadNotifications
+                                        </span>
+                                    }
                                 </a>
                             </li>
                         }
@@ -122,18 +176,15 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy; 2026 - Librărie Online
+            &copy; @DateTime.Now.Year - Librărie Online
         </div>
     </footer>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
-
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-
     <script src="~/js/site.js"
             asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
-
 </body>
 </html>

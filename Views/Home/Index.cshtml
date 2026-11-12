@@ -672,7 +672,7 @@
         document.addEventListener("DOMContentLoaded", function () {
 
             const books = [
-                                                @foreach (var book in books)
+                                                        @foreach (var book in books)
                 {
                     var imagePath =
                     LibrarieOnline.Services.BookImageHelper
@@ -687,12 +687,13 @@
                             details: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Detalii", "Catalog", new { id = book.BookId }))),
                             edit: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Edit", "Books", new { id = book.BookId }))),
                             deleteUrl: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Delete", "Books", new { id = book.BookId }))),
+                            stock: @book.Stock,
                             cart: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("AddToCart", "Cos", new { id = book.BookId }))),
                             favorite: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Add", "Favorites", new { id = book.BookId })))
-                                                                                    },
+                                                                                                    },
                     </text>
-                                                }
-                                            ];
+                                                        }
+                                                    ];
 
             let currentIndex = 0;
             let animating = false;
@@ -742,7 +743,19 @@
                     if (deleteButton) deleteButton.href = book.deleteUrl;
 
                     const cartButton = document.getElementById("bookCart" + side);
-                    if (cartButton) cartButton.href = book.cart;
+                    if (cartButton) {
+                        cartButton.href = book.cart;
+
+                        if (book.stock > 0) {
+                            cartButton.textContent = "🛒 Adaugă în coș";
+                            cartButton.classList.remove("btn-warning", "text-dark");
+                            cartButton.classList.add("btn-success");
+                        } else {
+                            cartButton.textContent = "🛒 Precomandă";
+                            cartButton.classList.remove("btn-success");
+                            cartButton.classList.add("btn-warning", "text-dark");
+                        }
+                    }
 
                     const favoriteButton = document.getElementById("bookFavorite" + side);
                     if (favoriteButton) favoriteButton.href = book.favorite;

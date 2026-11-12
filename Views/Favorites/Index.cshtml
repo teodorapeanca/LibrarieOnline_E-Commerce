@@ -1,5 +1,4 @@
-﻿
-@model IEnumerable<LibrarieOnline.Models.Favorite>
+﻿@model IEnumerable<LibrarieOnline.Models.Favorite>
 
 @{
     ViewData["Title"] = "Favorite";
@@ -58,12 +57,23 @@ else
 
                     <div class="card-footer bg-white border-0">
 
-                        <a asp-controller="Favorites"
-                           asp-action="Remove"
-                           asp-route-id="@item.FavoriteId"
-                           class="btn btn-danger">
-                            Șterge din favorite
-                        </a>
+                        <div class="d-flex flex-wrap gap-2">
+
+                            <a asp-controller="Cos"
+                               asp-action="AddToCart"
+                               asp-route-id="@item.Book.BookId"
+                               class="btn btn-success">
+                                🛒 Adaugă în coș
+                            </a>
+
+                            <a asp-controller="Favorites"
+                               asp-action="Remove"
+                               asp-route-id="@item.FavoriteId"
+                               class="btn btn-danger">
+                                Șterge din favorite
+                            </a>
+
+                        </div>
 
                     </div>
 
