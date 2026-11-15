@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Coș";
+
     decimal total = Model.Sum(item => item.TotalPrice);
 }
 
@@ -38,9 +39,19 @@ else
             {
                 <tr>
                     <td>@item.Book.Title</td>
-                    <td>@item.Book.Price.ToString("0.00") RON</td>
-                    <td>@item.Quantity</td>
-                    <td>@item.TotalPrice.ToString("0.00") RON</td>
+
+                    <td>
+                        @item.Book.Price.ToString("0.00") RON
+                    </td>
+
+                    <td>
+                        @item.Quantity
+                    </td>
+
+                    <td>
+                        @item.TotalPrice.ToString("0.00") RON
+                    </td>
+
                     <td>
                         <a asp-controller="Cos"
                            asp-action="AddToCart"
@@ -67,17 +78,15 @@ else
 
     <div class="d-flex flex-wrap gap-2 mt-3">
 
-        <form asp-controller="Cos"
-              asp-action="FinalizeazaComanda"
-              method="post">
+        <!-- Deschide noua pagina Checkout.
+             Nu inregistreaza inca o comanda. -->
 
-            @Html.AntiForgeryToken()
-
-            <button type="submit"
-                    class="btn btn-primary">
-                Finalizează comanda de @total.ToString("0.00") RON
-            </button>
-        </form>
+        <a asp-controller="Cos"
+           asp-action="Checkout"
+           class="btn btn-primary">
+            Continuă către finalizarea comenzii
+            (@total.ToString("0.00") RON)
+        </a>
 
         <a asp-controller="Cos"
            asp-action="Clear"

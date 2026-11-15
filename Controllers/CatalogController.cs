@@ -2,6 +2,9 @@
 using LibrarieOnline.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace LibrarieOnline.Controllers
 {
@@ -18,13 +21,14 @@ namespace LibrarieOnline.Controllers
             int? id,
             decimal? maxPrice,
             string? availability,
-            int? authorId,
-            int? categoryId,
-            int? publisherId)
+            int[]? authorIds,
+            int[]? categoryIds,
+            int[]? publisherIds,
+            string? sortOrder)
         {
-            var books = await _bookService.GetAllBooks();
+            var books = (await _bookService.GetAllBooks()).ToList();
 
-            // Filtrele existente, pentru Admin si User.
+            // 1. Filtrare dupa pret
             if (maxPrice.HasValue && maxPrice.Value > 0)
             {
                 books = books
@@ -32,6 +36,7 @@ namespace LibrarieOnline.Controllers
                     .ToList();
             }
 
+            // 2. Filtrare dupa disponibilitate
             if (availability == "in-stock")
             {
                 books = books
@@ -45,44 +50,97 @@ namespace LibrarieOnline.Controllers
                     .ToList();
             }
 
-            // Filtre suplimentare doar pentru User.
-            if (User.IsInRole("User"))
+            // 3. Pregatim selectiile multiple
+            var selectedAuthorIds = (authorIds ?? Array.Empty<int>())
+                .Where(x => x > 0)
+                .Distinct()
+                .ToArray();
+
+            var selectedCategoryIds = (categoryIds ?? Array.Empty<int>())
+                .Where(x => x > 0)
+                .Distinct()
+                .ToArray();
+
+            var selectedPublisherIds = (publisherIds ?? Array.Empty<int>())
+                .Where(x => x > 0)
+                .Distinct()
+                .ToArray();
+
+            // 4. Filtrare multipla pentru Admin si User
+
+            // Autori
+            if (selectedAuthorIds.Length > 0)
             {
-                if (authorId.HasValue && authorId.Value > 0)
-                {
-                    books = books
-                        .Where(b => b.AuthorId == authorId.Value)
-                        .ToList();
-                }
+                books = books
+                    .Where(b => selectedAuthorIds.Contains(b.AuthorId))
+                    .ToList();
+            }
 
-                if (categoryId.HasValue && categoryId.Value > 0)
-                {
-                    books = books
-                        .Where(b => b.CategoryId == categoryId.Value)
-                        .ToList();
-                }
+            // Categorii
+            if (selectedCategoryIds.Length > 0)
+            {
+                books = books
+                    .Where(b => selectedCategoryIds.Contains(b.CategoryId))
+                    .ToList();
+            }
 
-                if (publisherId.HasValue && publisherId.Value > 0)
-                {
-                    books = books
-                        .Where(b => b.PublisherId == publisherId.Value)
-                        .ToList();
-                }
+            // Edituri
+            if (selectedPublisherIds.Length > 0)
+            {
+                books = books
+                    .Where(b => selectedPublisherIds.Contains(b.PublisherId))
+                    .ToList();
+            }
 
-                // Liste complete din baza de date.
+            // 5. Incarcam optiunile pentru filtre
+            if (User.IsInRole("Admin") || User.IsInRole("User"))
+            {
                 ViewBag.Authors = await _bookService.GetAuthors();
                 ViewBag.Categories = await _bookService.GetCategories();
                 ViewBag.Publishers = await _bookService.GetPublishers();
             }
 
-            // Pastram selectiile dupa aplicarea filtrelor.
+            // 6. Sortare
+            sortOrder = sortOrder?.Trim().ToLowerInvariant();
+
+            books = sortOrder switch
+            {
+                "price_asc" => books
+                    .OrderBy(b => b.Price)
+                    .ThenBy(
+                        b => (b.Title ?? "").Trim(),
+                        StringComparer.CurrentCultureIgnoreCase)
+                    .ToList(),
+
+                "price_desc" => books
+                    .OrderByDescending(b => b.Price)
+                    .ThenBy(
+                        b => (b.Title ?? "").Trim(),
+                        StringComparer.CurrentCultureIgnoreCase)
+                    .ToList(),
+
+                "title_asc" => books
+                    .OrderBy(
+                        b => (b.Title ?? "").Trim(),
+                        StringComparer.CurrentCultureIgnoreCase)
+                    .ToList(),
+
+                // Popularitatea nu este implementata inca
+                "popularity" => books,
+
+                _ => books
+            };
+
+            // 7. Pastram optiunile selectate
             ViewBag.SelectedBookId = id;
             ViewBag.SelectedMaxPrice = maxPrice;
             ViewBag.SelectedAvailability = availability;
 
-            ViewBag.SelectedAuthorId = authorId;
-            ViewBag.SelectedCategoryId = categoryId;
-            ViewBag.SelectedPublisherId = publisherId;
+            ViewBag.SelectedAuthorIds = selectedAuthorIds;
+            ViewBag.SelectedCategoryIds = selectedCategoryIds;
+            ViewBag.SelectedPublisherIds = selectedPublisherIds;
+
+            ViewBag.SelectedSortOrder = sortOrder;
 
             return View(books);
         }
@@ -116,52 +174,63 @@ namespace LibrarieOnline.Controllers
                 TempData["ErrorMessage"] =
                     "Introdu o cantitate mai mare decât 0.";
 
-                return RedirectToAction(nameof(Index));
+                return RedirectToBook(bookId);
             }
 
-            var success =
-                await _bookService.AddStock(bookId, quantity);
+            var success = await _bookService.AddStock(
+                bookId, quantity);
 
-            if (!success)
-            {
-                TempData["ErrorMessage"] =
-                    "Aprovizionarea nu a putut fi realizată.";
-            }
-            else
+            if (success)
             {
                 TempData["SuccessMessage"] =
                     $"Stocul a fost suplimentat cu {quantity} exemplare.";
             }
+            else
+            {
+                TempData["ErrorMessage"] =
+                    "Aprovizionarea nu a putut fi realizată.";
+            }
 
-            return RedirectToAction(
-                nameof(Index),
-                new { id = bookId });
+            return RedirectToBook(bookId);
         }
 
-        // Pastram temporar actiunea pentru compatibilitate.
-        // Butonul de sincronizare a fost eliminat din Catalog.
         [HttpPost]
         [Authorize(Roles = "Admin")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SynchronizePreorders(int bookId)
+        public async Task<IActionResult> SynchronizePreorders(
+            int bookId)
         {
             var success =
                 await _bookService.SynchronizePreorders(bookId);
 
-            if (!success)
-            {
-                TempData["ErrorMessage"] =
-                    "Sincronizarea precomenzilor nu a putut fi realizată.";
-            }
-            else
+            if (success)
             {
                 TempData["SuccessMessage"] =
                     "Precomenzile au fost verificate și sincronizate.";
             }
+            else
+            {
+                TempData["ErrorMessage"] =
+                    "Sincronizarea precomenzilor nu a putut fi realizată.";
+            }
 
-            return RedirectToAction(
+            return RedirectToBook(bookId);
+        }
+
+        // Revine la cartea modificata, nu la inceputul paginii.
+        private IActionResult RedirectToBook(int bookId)
+        {
+            var url = Url.Action(
                 nameof(Index),
+                "Catalog",
                 new { id = bookId });
+
+            if (string.IsNullOrEmpty(url))
+            {
+                return RedirectToAction(nameof(Index));
+            }
+
+            return Redirect(url + "#carte-" + bookId);
         }
     }
 }

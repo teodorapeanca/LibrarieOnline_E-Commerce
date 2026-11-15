@@ -5,20 +5,49 @@
 
     decimal? selectedMaxPrice = ViewBag.SelectedMaxPrice;
     string? selectedAvailability = ViewBag.SelectedAvailability;
+    string? selectedSortOrder = ViewBag.SelectedSortOrder;
 
-    int? selectedAuthorId = ViewBag.SelectedAuthorId;
-    int? selectedCategoryId = ViewBag.SelectedCategoryId;
-    int? selectedPublisherId = ViewBag.SelectedPublisherId;
+    int[] selectedAuthorIds =
+        ViewBag.SelectedAuthorIds as int[] ?? Array.Empty<int>();
+
+    int[] selectedCategoryIds =
+        ViewBag.SelectedCategoryIds as int[] ?? Array.Empty<int>();
+
+    int[] selectedPublisherIds =
+        ViewBag.SelectedPublisherIds as int[] ?? Array.Empty<int>();
 
     var authors = ViewBag.Authors as IEnumerable<LibrarieOnline.Models.Author>
         ?? Enumerable.Empty<LibrarieOnline.Models.Author>();
+
     var categories = ViewBag.Categories as IEnumerable<LibrarieOnline.Models.Category>
         ?? Enumerable.Empty<LibrarieOnline.Models.Category>();
+
     var publishers = ViewBag.Publishers as IEnumerable<LibrarieOnline.Models.Publisher>
         ?? Enumerable.Empty<LibrarieOnline.Models.Publisher>();
+
+    int? selectedBookId = ViewBag.SelectedBookId;
+
+    bool isAdmin = User.IsInRole("Admin");
+    bool isUser = User.IsInRole("User");
+
+    string filtersFormId = isAdmin
+        ? "adminCatalogFiltersForm"
+        : "catalogFiltersForm";
 }
 
 <style>
+    /* Evidentiaza cartea deschisa din notificarea Adminului. */
+    .catalog-selected-book {
+        --bs-table-bg: #fff3cd;
+        --bs-table-accent-bg: #fff3cd;
+        outline: 3px solid #ffc107;
+        outline-offset: -3px;
+    }
+
+        .catalog-selected-book > td {
+            background-color: #fff3cd !important;
+        }
+
     .carte-catalog:target .card {
         border: 3px solid #ffc107;
         box-shadow: 0 0 15px rgba(255, 193, 7, 0.5) !important;
@@ -53,6 +82,60 @@
         object-fit: contain;
         object-position: center;
     }
+
+    .catalog-multiselect {
+        position: relative;
+    }
+
+        .catalog-multiselect summary {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            padding: .45rem .75rem;
+            border: 1px solid #ced4da;
+            border-radius: .375rem;
+            background: white;
+            font-size: 1rem;
+            list-style: none;
+        }
+
+            .catalog-multiselect summary::-webkit-details-marker {
+                display: none;
+            }
+
+            .catalog-multiselect summary::after {
+                content: "⌄";
+                margin-left: .5rem;
+            }
+
+        .catalog-multiselect[open] summary {
+            border-color: #86b7fe;
+        }
+
+    .catalog-multiselect-options {
+        max-height: 190px;
+        overflow-y: auto;
+        padding: .5rem;
+        border: 1px solid #ced4da;
+        border-top: 0;
+        border-radius: 0 0 .375rem .375rem;
+        background: white;
+    }
+
+        .catalog-multiselect-options label {
+            display: flex;
+            gap: .5rem;
+            align-items: flex-start;
+            padding: .2rem 0;
+            cursor: pointer;
+            overflow-wrap: anywhere;
+        }
+
+        .catalog-multiselect-options input {
+            margin-top: .3rem;
+            flex-shrink: 0;
+        }
 </style>
 
 <h1 class="mb-4">Catalog</h1>
@@ -71,7 +154,7 @@
     </div>
 }
 
-@if (User.IsInRole("Admin"))
+@if (isAdmin)
 {
     <p>
         <a asp-controller="Books"
@@ -80,288 +163,377 @@
             + Adaugă carte
         </a>
     </p>
-
-    <form asp-controller="Catalog"
-          asp-action="Index"
-          method="get"
-          class="row g-3 align-items-end mb-4">
-
-        <div class="col-md-4">
-            <label for="maxPrice" class="form-label fw-bold">
-                Filtrare după preț
-            </label>
-
-            <select id="maxPrice"
-                    name="maxPrice"
-                    class="form-select">
-
-                <option value="">Toate prețurile</option>
-
-                @foreach (var price in new[] { 15, 20, 25, 30, 35, 40 })
-                {
-                    <option value="@price"
-                            selected="@(selectedMaxPrice == price)">
-                        Maximum @price RON
-                    </option>
-                }
-            </select>
-        </div>
-
-        <div class="col-md-4">
-            <label for="availability" class="form-label fw-bold">
-                Disponibilitate
-            </label>
-
-            <select id="availability"
-                    name="availability"
-                    class="form-select">
-
-                <option value="">Toate cărțile</option>
-
-                <option value="in-stock"
-                        selected="@(selectedAvailability == "in-stock")">
-                    În stoc
-                </option>
-
-                <option value="out-of-stock"
-                        selected="@(selectedAvailability == "out-of-stock")">
-                    Alarmă stoc 0
-                </option>
-            </select>
-        </div>
-
-        <div class="col-md-4">
-            <button type="submit" class="btn btn-primary">
-                Aplică filtrele
-            </button>
-
-            <a asp-controller="Catalog"
-               asp-action="Index"
-               class="btn btn-outline-secondary ms-2">
-                Resetează
-            </a>
-        </div>
-    </form>
-
-    <div class="table-responsive">
-        <table class="table table-striped table-bordered align-middle">
-            <thead class="table-light">
-                <tr>
-                    <th>Nume carte</th>
-                    <th>Stoc</th>
-                    <th>Acțiuni</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                @foreach (var item in Model)
-                {
-                    <tr id="carte-@item.BookId">
-                        <td>@item.Title</td>
-
-                        <td>
-                            <div class="d-flex align-items-center gap-2 flex-wrap">
-                                <strong>@item.Stock</strong>
-
-                                @if (item.Stock <= 0)
-                                {
-                                    <span class="badge bg-danger">
-                                        Alarmă stoc
-                                    </span>
-                                }
-
-                                <form asp-controller="Catalog"
-                                      asp-action="AddStock"
-                                      method="post"
-                                      class="d-flex align-items-center gap-2">
-
-                                    @Html.AntiForgeryToken()
-
-                                    <input type="hidden"
-                                           name="bookId"
-                                           value="@item.BookId" />
-
-                                    <input type="number"
-                                           name="quantity"
-                                           min="1"
-                                           max="100000"
-                                           value="1"
-                                           required
-                                           class="form-control form-control-sm"
-                                           style="width: 85px;"
-                                           aria-label="Cantitate de aprovizionare pentru @item.Title" />
-
-                                    <button type="submit"
-                                            class="btn btn-sm btn-success"
-                                            title="Adaugă exemplare la stoc">
-                                        +
-                                    </button>
-                                </form>
-
-
-
-                            </div>
-                        </td>
-
-                        <td>
-                            <div class="d-flex flex-wrap gap-2">
-                                <a asp-controller="Books"
-                                   asp-action="Edit"
-                                   asp-route-id="@item.BookId"
-                                   class="btn btn-sm btn-warning">
-                                    Edit
-                                </a>
-
-                                <a asp-controller="Catalog"
-                                   asp-action="Detalii"
-                                   asp-route-id="@item.BookId"
-                                   class="btn btn-sm btn-info text-white">
-                                    Details
-                                </a>
-
-                                <a asp-controller="Books"
-                                   asp-action="Delete"
-                                   asp-route-id="@item.BookId"
-                                   class="btn btn-sm btn-danger">
-                                    Delete
-                                </a>
-                            </div>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-
-    @if (!Model.Any())
-    {
-        <div class="alert alert-info">
-            Nu există cărți care să corespundă filtrelor selectate.
-        </div>
-    }
 }
-else
-{
-    <div id="inceput-catalog"></div>
 
-    <div class="row">
-        <aside class="col-lg-3 mb-4">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <h5 class="fw-bold mb-3">Filtrează cărțile</h5>
+<div id="inceput-catalog"></div>
 
-                    <form asp-controller="Catalog"
-                          asp-action="Index"
-                          method="get">
+<div class="row">
+
+    <!-- PANOU FILTRE - ADMIN SI USER -->
+
+    <aside class="col-lg-3 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+
+                <h5 class="fw-bold mb-3">
+                    Filtrează cărțile
+                </h5>
+
+                <form id="@filtersFormId"
+                      asp-controller="Catalog"
+                      asp-action="Index"
+                      method="get">
+
+                    <!-- PRET MAXIM -->
+
+                    <div class="mb-3">
+                        <label for="catalogMaxPrice"
+                               class="form-label fw-bold">
+                            Preț maxim
+                        </label>
+
+                        <select id="catalogMaxPrice"
+                                name="maxPrice"
+                                class="form-select">
+
+                            <option value="">
+                                Toate prețurile
+                            </option>
+
+                            @foreach (var price in new[] { 15, 20, 25, 30, 35, 40 })
+                            {
+                                <option value="@price"
+                                        selected="@(selectedMaxPrice == price)">
+                                    Maximum @price RON
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- DISPONIBILITATE -->
+
+                    <div class="mb-3">
+                        <label for="catalogAvailability"
+                               class="form-label fw-bold">
+                            Disponibilitate
+                        </label>
+
+                        <select id="catalogAvailability"
+                                name="availability"
+                                class="form-select">
+
+                            <option value="">
+                                Toate cărțile
+                            </option>
+
+                            <option value="in-stock"
+                                    selected="@(selectedAvailability == "in-stock")">
+                                În stoc
+                            </option>
+
+                            <option value="out-of-stock"
+                                    selected="@(selectedAvailability == "out-of-stock")">
+                                @(isAdmin ? "Alarmă stoc 0" : "Precomandă")
+                            </option>
+                        </select>
+                    </div>
+
+                    @if (isAdmin || isUser)
+                    {
+                        <!-- AUTORI - SELECTIE MULTIPLA -->
 
                         <div class="mb-3">
-                            <label for="userMaxPrice"
-                                   class="form-label fw-bold">
-                                Preț maxim
+                            <label class="form-label fw-bold">
+                                Autori
                             </label>
 
-                            <select id="userMaxPrice"
-                                    name="maxPrice"
-                                    class="form-select">
+                            <details class="catalog-multiselect">
+                                <summary>
+                                    @(selectedAuthorIds.Length == 0
+                                        ? "Toți autorii"
+                                        : selectedAuthorIds.Length + " autori selectați")
+                                </summary>
 
-                                <option value="">Toate prețurile</option>
+                                <div class="catalog-multiselect-options">
 
-                                @foreach (var price in new[] { 15, 20, 25, 30, 35, 40 })
-                                {
-                                    <option value="@price"
-                                            selected="@(selectedMaxPrice == price)">
-                                        Maximum @price RON
-                                    </option>
-                                }
-                            </select>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="userAvailability"
-                                   class="form-label fw-bold">
-                                Disponibilitate
-                            </label>
-
-                            <select id="userAvailability"
-                                    name="availability"
-                                    class="form-select">
-
-                                <option value="">Toate cărțile</option>
-
-                                <option value="in-stock"
-                                        selected="@(selectedAvailability == "in-stock")">
-                                    În stoc
-                                </option>
-
-                                <option value="out-of-stock"
-                                        selected="@(selectedAvailability == "out-of-stock")">
-                                    Precomandă
-                                </option>
-                            </select>
-                        </div>
-
-                        @if (User.IsInRole("User"))
-                        {
-                            <div class="mb-3">
-                                <label for="userAuthor" class="form-label fw-bold">Autori</label>
-                                <select id="userAuthor" name="authorId" class="form-select">
-                                    <option value="">Toți autorii</option>
                                     @foreach (var author in authors.OrderBy(a => a.Name))
                                     {
-                                        <option value="@author.AuthorId"
-                                                selected="@(selectedAuthorId == author.AuthorId)">
-                                            @author.Name
-                                        </option>
-                                    }
-                                </select>
-                            </div>
+                                        <label>
+                                            <input type="checkbox"
+                                                   name="authorIds"
+                                                   value="@author.AuthorId"
+                                                   checked="@selectedAuthorIds.Contains(author.AuthorId)" />
 
-                            <div class="mb-3">
-                                <label for="userCategory" class="form-label fw-bold">Categorii</label>
-                                <select id="userCategory" name="categoryId" class="form-select">
-                                    <option value="">Toate categoriile</option>
+                                            <span>@author.Name</span>
+                                        </label>
+                                    }
+
+                                </div>
+                            </details>
+                        </div>
+
+                        <!-- CATEGORII - SELECTIE MULTIPLA -->
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                Categorii
+                            </label>
+
+                            <details class="catalog-multiselect">
+                                <summary>
+                                    @(selectedCategoryIds.Length == 0
+                                        ? "Toate categoriile"
+                                        : selectedCategoryIds.Length + " categorii selectate")
+                                </summary>
+
+                                <div class="catalog-multiselect-options">
+
                                     @foreach (var category in categories.OrderBy(c => c.Name))
                                     {
-                                        <option value="@category.CategoryId"
-                                                selected="@(selectedCategoryId == category.CategoryId)">
-                                            @category.Name
-                                        </option>
-                                    }
-                                </select>
-                            </div>
+                                        <label>
+                                            <input type="checkbox"
+                                                   name="categoryIds"
+                                                   value="@category.CategoryId"
+                                                   checked="@selectedCategoryIds.Contains(category.CategoryId)" />
 
-                            <div class="mb-3">
-                                <label for="userPublisher" class="form-label fw-bold">Edituri</label>
-                                <select id="userPublisher" name="publisherId" class="form-select">
-                                    <option value="">Toate editurile</option>
+                                            <span>@category.Name</span>
+                                        </label>
+                                    }
+
+                                </div>
+                            </details>
+                        </div>
+
+                        <!-- EDITURI - SELECTIE MULTIPLA -->
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                Edituri
+                            </label>
+
+                            <details class="catalog-multiselect">
+                                <summary>
+                                    @(selectedPublisherIds.Length == 0
+                                        ? "Toate editurile"
+                                        : selectedPublisherIds.Length + " edituri selectate")
+                                </summary>
+
+                                <div class="catalog-multiselect-options">
+
                                     @foreach (var publisher in publishers.OrderBy(p => p.Name))
                                     {
-                                        <option value="@publisher.PublisherId"
-                                                selected="@(selectedPublisherId == publisher.PublisherId)">
-                                            @publisher.Name
-                                        </option>
+                                        <label>
+                                            <input type="checkbox"
+                                                   name="publisherIds"
+                                                   value="@publisher.PublisherId"
+                                                   checked="@selectedPublisherIds.Contains(publisher.PublisherId)" />
+
+                                            <span>@publisher.Name</span>
+                                        </label>
                                     }
-                                </select>
-                            </div>
+
+                                </div>
+                            </details>
+                        </div>
+                    }
+
+                    <!-- BUTOANE FILTRARE -->
+
+                    <button type="submit"
+                            class="btn btn-primary w-100 mb-2">
+                        Aplică filtrele
+                    </button>
+
+                    <a asp-controller="Catalog"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary w-100">
+                        Resetează
+                    </a>
+
+                </form>
+
+            </div>
+        </div>
+    </aside>
+
+    <!-- CONTINUT CATALOG -->
+
+    <div class="col-lg-9">
+
+        <!-- SORTARE SEPARATA -->
+
+        <div class="d-flex justify-content-end align-items-end gap-2 flex-wrap mb-3">
+
+            <div style="min-width: 220px;">
+
+                <label for="catalogSortOrder"
+                       class="form-label fw-bold">
+                    Sortează după
+                </label>
+
+                <select id="catalogSortOrder"
+                        name="sortOrder"
+                        form="@filtersFormId"
+                        class="form-select">
+
+                    <option value="">
+                        Sortare implicită
+                    </option>
+
+                    <option value="price_asc"
+                            selected="@(selectedSortOrder == "price_asc")">
+                        Preț crescător
+                    </option>
+
+                    <option value="price_desc"
+                            selected="@(selectedSortOrder == "price_desc")">
+                        Preț descrescător
+                    </option>
+
+                    <option value="title_asc"
+                            selected="@(selectedSortOrder == "title_asc")">
+                        Alfabetic A–Z
+                    </option>
+
+                    <option value="popularity"
+                            selected="@(selectedSortOrder == "popularity")">
+                        Popularitate (în curând)
+                    </option>
+
+                </select>
+            </div>
+
+            <button type="submit"
+                    form="@filtersFormId"
+                    class="btn btn-primary">
+                Aplică sortarea
+            </button>
+
+        </div>
+
+        @if (isAdmin)
+        {
+            <!-- TABEL ADMIN -->
+
+            <div class="table-responsive">
+                <table class="table table-striped table-bordered align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Nume carte</th>
+                            <th>Autor</th>
+                            <th>Categorie</th>
+                            <th>Editură</th>
+                            <th>Preț</th>
+                            <th>Stoc</th>
+                            <th>Acțiuni</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in Model)
+                        {
+                            <tr id="carte-@item.BookId"
+                                class="@(selectedBookId == item.BookId ? "catalog-selected-book" : "")"
+                                style="scroll-margin-top: 110px;">
+
+                                <td>@item.Title</td>
+
+                                <td>@item.Author?.Name</td>
+
+                                <td>@item.Category?.Name</td>
+
+                                <td>@item.Publisher?.Name</td>
+
+                                <td>
+                                    @item.Price.ToString("0.00") RON
+                                </td>
+
+                                <td>
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+
+                                        <strong>@item.Stock</strong>
+
+                                        @if (item.Stock <= 0)
+                                        {
+                                            <span class="badge bg-danger">
+                                                Alarmă stoc
+                                            </span>
+                                        }
+
+                                        <form asp-controller="Catalog"
+                                              asp-action="AddStock"
+                                              method="post"
+                                              class="d-flex align-items-center gap-2">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden"
+                                                   name="bookId"
+                                                   value="@item.BookId" />
+
+                                            <input type="number"
+                                                   name="quantity"
+                                                   min="1"
+                                                   max="100000"
+                                                   value="1"
+                                                   required
+                                                   class="form-control form-control-sm"
+                                                   style="width: 85px;"
+                                                   aria-label="Cantitate de aprovizionare pentru @item.Title" />
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-success"
+                                                    title="Adaugă exemplare la stoc">
+                                                +
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="d-flex flex-wrap gap-2">
+
+                                        <a asp-controller="Books"
+                                           asp-action="Edit"
+                                           asp-route-id="@item.BookId"
+                                           class="btn btn-sm btn-warning">
+                                            Edit
+                                        </a>
+
+                                        <a asp-controller="Catalog"
+                                           asp-action="Detalii"
+                                           asp-route-id="@item.BookId"
+                                           class="btn btn-sm btn-info text-white">
+                                            Details
+                                        </a>
+
+                                        <a asp-controller="Books"
+                                           asp-action="Delete"
+                                           asp-route-id="@item.BookId"
+                                           class="btn btn-sm btn-danger">
+                                            Delete
+                                        </a>
+
+                                    </div>
+                                </td>
+
+                            </tr>
                         }
 
-                        <button type="submit"
-                                class="btn btn-primary w-100 mb-2">
-                            Aplică filtrele
-                        </button>
-
-                        <a asp-controller="Catalog"
-                           asp-action="Index"
-                           class="btn btn-outline-secondary w-100">
-                            Resetează
-                        </a>
-                    </form>
-                </div>
+                    </tbody>
+                </table>
             </div>
-        </aside>
+        }
+        else
+        {
+            <!-- CARDURI CATALOG USER -->
 
-        <div class="col-lg-9">
             <div class="row">
+
                 @foreach (var item in Model)
                 {
                     var imagePath =
@@ -374,6 +546,7 @@ else
                         <div class="card h-100 shadow-sm">
 
                             <div class="catalog-image-container">
+
                                 <img src="@imagePath"
                                      class="catalog-image-background"
                                      alt=""
@@ -382,9 +555,11 @@ else
                                 <img src="@imagePath"
                                      class="catalog-image-main"
                                      alt="Coperta cărții @item.Title" />
+
                             </div>
 
                             <div class="card-body">
+
                                 <h5 class="card-title fw-bold">
                                     @item.Title
                                 </h5>
@@ -409,7 +584,7 @@ else
                                     @item.Price.ToString("0.00") RON
                                 </p>
 
-                                @if (User.IsInRole("User"))
+                                @if (isUser)
                                 {
                                     if (item.Stock > 0)
                                     {
@@ -424,9 +599,11 @@ else
                                         </span>
                                     }
                                 }
+
                             </div>
 
                             <div class="card-footer bg-white border-0">
+
                                 <div class="d-flex flex-wrap gap-2">
 
                                     <a asp-controller="Catalog"
@@ -436,7 +613,7 @@ else
                                         Details
                                     </a>
 
-                                    @if (User.IsInRole("User"))
+                                    @if (isUser)
                                     {
                                         @if (item.Stock > 0)
                                         {
@@ -449,14 +626,12 @@ else
                                         }
                                         else
                                         {
-
                                             <a asp-controller="Cos"
                                                asp-action="AddToCart"
                                                asp-route-id="@item.BookId"
                                                class="btn btn-sm btn-outline-warning">
                                                 🛒 Precomandă
                                             </a>
-
                                         }
 
                                         <a asp-controller="Favorites"
@@ -466,24 +641,41 @@ else
                                             ❤️ Adaugă la favorite
                                         </a>
                                     }
+
                                 </div>
+
                             </div>
                         </div>
                     </div>
                 }
+
             </div>
+        }
 
-            @if (!Model.Any())
-            {
-                <div class="alert alert-info">
-                    Nu există cărți care să corespundă filtrelor selectate.
-                </div>
-            }
-        </div>
+        @if (!Model.Any())
+        {
+            <div class="alert alert-info">
+                Nu există cărți care să corespundă filtrelor selectate.
+            </div>
+        }
+
     </div>
+</div>
 
-    <a href="#inceput-catalog"
-       class="btn btn-warning inapoi-sus">
-        ↑ Înapoi la începutul catalogului
-    </a>
+<a href="#inceput-catalog"
+   class="btn btn-warning inapoi-sus">
+    ↑ Înapoi la începutul catalogului
+</a>
+
+@if (isAdmin && selectedBookId.HasValue)
+{
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const selectedBookId = @selectedBookId.Value;
+            const selectedRow = document.getElementById("carte-" + selectedBookId);
+            if (selectedRow) {
+                selectedRow.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+        });
+    </script>
 }

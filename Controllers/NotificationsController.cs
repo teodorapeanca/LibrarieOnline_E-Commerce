@@ -1,10 +1,12 @@
 ﻿
+using System.Threading.Tasks;
 using LibrarieOnline.Data;
+using LibrarieOnline.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using LibrarieOnline.Models;
+using System.Linq;
 
 namespace LibrarieOnline.Controllers
 {
@@ -22,10 +24,13 @@ namespace LibrarieOnline.Controllers
             _userManager = userManager;
         }
 
-        // Afișează notificările utilizatorului autentificat.
+        // Afiseaza notificarile utilizatorului autentificat.
         public async Task<IActionResult> Index()
         {
             var userId = _userManager.GetUserId(User);
+
+            if (string.IsNullOrEmpty(userId))
+                return Challenge();
 
             var notifications = await _context.Notifications
                 .AsNoTracking()
@@ -37,7 +42,38 @@ namespace LibrarieOnline.Controllers
             return View(notifications);
         }
 
-        // Marchează o notificare drept citită.
+        // Deschide notificarea si o marcheaza drept citita.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> OpenNotification(int id)
+        {
+            var userId = _userManager.GetUserId(User);
+
+            var notification = await _context.Notifications
+                .FirstOrDefaultAsync(n =>
+                    n.NotificationId == id &&
+                    n.UserId == userId);
+
+            if (notification == null)
+                return NotFound();
+
+            notification.IsRead = true;
+            await _context.SaveChangesAsync();
+
+            if (notification.BookId.HasValue)
+            {
+                return RedirectToAction(
+                    "Index",
+                    "Catalog",
+                    new { id = notification.BookId.Value });
+            }
+
+            // Notificarile vechi pot sa nu aiba BookId.
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Marcheaza o notificare drept citita.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarkAsRead(int id)
@@ -59,7 +95,7 @@ namespace LibrarieOnline.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // Marchează toate notificările drept citite.
+        // Marcheaza toate notificarile drept citite.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarkAllAsRead()

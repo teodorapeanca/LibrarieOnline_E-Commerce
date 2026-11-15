@@ -7,22 +7,26 @@ namespace LibrarieOnline.Models
     {
         public int NotificationId { get; set; }
 
-        // Utilizatorul care primește notificarea.
+        // Utilizatorul care primeste notificarea.
         public string UserId { get; set; } = string.Empty;
 
-        // Comanda pentru care este creată notificarea.
+        // Comanda pentru care este creata notificarea.
         public int OrderId { get; set; }
 
-        // Mesajul afișat utilizatorului.
+        // Cartea asociata notificarii.
+        // Nullable pentru compatibilitate cu notificarile vechi.
+        public int? BookId { get; set; }
+
+        // Mesajul afisat utilizatorului.
         public string Message { get; set; } = string.Empty;
 
-        // Data creării notificării.
+        // Data crearii notificarii.
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        // Indică dacă utilizatorul a citit notificarea.
+        // Indica daca notificarea a fost citita.
         public bool IsRead { get; set; } = false;
 
-        // Relația cu comanda.
+        // Relatia cu comanda.
         public Order? Order { get; set; }
     }
 }
