@@ -41,7 +41,40 @@ builder.Services.AddScoped<IPublisherService, PublisherService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
-builder.Services.AddSession();
+// Pornirea automata a serverului Python AI.
+builder.Services.AddHostedService<PythonAIHostedService>();
+
+// Pornirea automata a serverului Ollama.
+builder.Services.AddHostedService<OllamaHostedService>();
+
+// Client HTTP pentru comunicarea cu serviciul AI Python.
+builder.Services.AddHttpClient("LibrarieOnlineAI", client =>
+{
+    client.BaseAddress = new Uri("http://127.0.0.1:8000/");
+    client.Timeout = TimeSpan.FromMinutes(2);
+});
+
+// Client HTTP pentru comunicarea cu serverul Ollama.
+builder.Services.AddHttpClient("Ollama", client =>
+{
+    client.BaseAddress = new Uri("http://127.0.0.1:11434/");
+    client.Timeout = TimeSpan.FromMinutes(2);
+});
+
+// Serviciul AI pentru cautare semantica.
+builder.Services.AddScoped<SemanticSearchService>();
+
+// Serviciul AI conversational.
+builder.Services.AddScoped<OllamaService>();
+
+builder.Services.AddDistributedMemoryCache();
+
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromHours(2);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 
@@ -94,7 +127,7 @@ using (var scope = app.Services.CreateScope())
             if (!roleResult.Succeeded)
             {
                 throw new InvalidOperationException(
-                    "Nu s-a putut crea rolul: " + role);
+                    "Nu s-au putut crea rolul: " + role);
             }
         }
     }

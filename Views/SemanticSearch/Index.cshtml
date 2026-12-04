@@ -1,0 +1,484 @@
+﻿@using LibrarieOnline.Models
+@using LibrarieOnline.Services
+
+@{
+    ViewData["Title"] = "Consultă-te cu prietenul tău virtual";
+
+    var conversation = ViewBag.Conversation as List<OllamaMessage>
+        ?? new List<OllamaMessage>();
+
+    var results = ViewBag.Results as List<Book>
+        ?? new List<Book>();
+
+    bool searchPerformed = ViewBag.SearchPerformed == true;
+
+    string? error = ViewBag.Error as string;
+    string? query = ViewBag.Query as string;
+
+    decimal? maxPrice = ViewBag.MaxPrice;
+}
+
+<style>
+    .ai-chat-window {
+        min-height: 250px;
+        max-height: 450px;
+        overflow-y: auto;
+        background-color: #f8f9fa;
+        border-radius: 12px;
+        padding: 15px;
+    }
+
+    .ai-message {
+        max-width: 75%;
+        padding: 10px 14px;
+        border-radius: 14px;
+        overflow-wrap: anywhere;
+        text-align: left;
+        line-height: 1.5;
+        font-size: 0.95rem;
+    }
+
+    .ai-message-content {
+        white-space: pre-wrap;
+        text-align: left;
+        margin: 0;
+        padding: 0;
+    }
+
+    .ai-user-message {
+        background-color: #0d6efd;
+        color: white;
+        border-bottom-right-radius: 4px;
+    }
+
+    .ai-assistant-message {
+        background-color: white;
+        color: #212529;
+        border: 1px solid #dee2e6;
+        border-bottom-left-radius: 4px;
+    }
+
+    .ai-message-label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-bottom: 4px;
+        text-align: left;
+    }
+</style>
+
+<div class="container py-4">
+
+    <div class="text-center mb-4">
+
+        <h1 class="fw-bold">
+            🤖 Consultă-te cu prietenul tău virtual
+        </h1>
+
+        <p class="lead text-muted">
+            Nu știi ce carte să alegi?
+            Povestește-mi ce ai vrea să citești,
+            iar eu te voi ajuta să descoperi cărți potrivite
+            din catalogul librăriei noastre.
+        </p>
+
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+
+        <div class="card-body p-4">
+
+            <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-2 mb-3">
+
+                <h4 class="mb-0">
+                    💬 Asistentul tău virtual
+                </h4>
+
+                <form asp-controller="SemanticSearch"
+                      asp-action="ResetConversation"
+                      method="post">
+
+                    <button id="resetButton"
+                            type="submit"
+                            class="btn btn-outline-secondary">
+                        🔄 Conversație nouă
+                    </button>
+
+                </form>
+
+            </div>
+
+            <div id="chatWindow" class="ai-chat-window">
+
+                <div class="d-flex justify-content-start mb-3">
+
+                    <div class="ai-message ai-assistant-message">
+
+                        <div class="ai-message-label">
+                            🤖 Prietenul tău virtual
+                        </div>
+
+                        <div class="ai-message-content">Bună! Sunt aici să te ajut să descoperi următoarea ta carte preferată. Spune-mi ce ai vrea să citești!</div>
+
+                    </div>
+
+                </div>
+
+                @foreach (var message in conversation)
+                {
+                    if (message.Role == "user")
+                    {
+                        <div class="d-flex justify-content-end mb-3">
+
+                            <div class="ai-message ai-user-message">
+
+                                <div class="ai-message-label">
+                                    Tu
+                                </div>
+
+                                <div class="ai-message-content">@message.Content</div>
+
+                            </div>
+
+                        </div>
+                    }
+                    else if (message.Role == "assistant")
+                    {
+                        <div class="d-flex justify-content-start mb-3">
+
+                            <div class="ai-message ai-assistant-message">
+
+                                <div class="ai-message-label">
+                                    🤖 Prietenul tău virtual
+                                </div>
+
+                                <div class="ai-message-content">@message.Content</div>
+
+                            </div>
+
+                        </div>
+                    }
+                }
+
+                <div id="loadingMessage"
+                     class="d-none justify-content-start mb-3"
+                     role="status"
+                     aria-live="polite">
+
+                    <div class="ai-message ai-assistant-message">
+
+                        <div class="ai-message-label">
+                            🤖 Prietenul tău virtual
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+
+                            <div class="spinner-border spinner-border-sm
+                                text-primary"
+                                 aria-hidden="true">
+                            </div>
+
+                            Analizez mesajul tău...
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-warning mt-3">
+
+                    <div asp-validation-summary="All"></div>
+
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(error))
+            {
+                <div class="alert alert-danger mt-3">
+                    @error
+                </div>
+            }
+
+            <form id="chatForm"
+                  asp-controller="SemanticSearch"
+                  asp-action="Index"
+                  method="post"
+                  class="mt-3">
+
+                <div class="mb-3">
+
+                    <label for="query"
+                           class="form-label fw-semibold">
+
+                        Scrie mesajul tău:
+
+                    </label>
+
+                    <textarea id="query"
+                              name="query"
+                              class="form-control"
+                              rows="3"
+                              maxlength="1000"
+                              required
+                              placeholder="Spune-mi ce fel de carte cauți sau răspunde la întrebarea mea...">@query</textarea>
+
+                </div>
+
+                <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-2">
+
+                    <small class="text-muted">
+                        Poți preciza genul, subiectul,
+                        autorul sau bugetul disponibil.
+                    </small>
+
+                    <button id="sendButton"
+                            type="submit"
+                            class="btn btn-primary btn-lg">
+
+                        ➤ Trimite
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    @if (conversation.Count == 0)
+    {
+        <div class="alert alert-info">
+
+            <strong>💡 Exemple de mesaje:</strong>
+
+            <ul class="mb-0 mt-2">
+
+                <li>
+                    Vreau o carte despre un personaj
+                    care se confruntă cu vinovăția.
+                </li>
+
+                <li>
+                    Caut un roman de dragoste
+                    cu o poveste emoționantă.
+                </li>
+
+                <li>
+                    Recomandă-mi o carte despre
+                    război și destinul oamenilor.
+                </li>
+
+                <li>
+                    Aș vrea un roman istoric
+                    care să coste cel mult 50 de lei.
+                </li>
+
+            </ul>
+
+        </div>
+    }
+
+    @if (searchPerformed &&
+         string.IsNullOrWhiteSpace(error))
+    {
+        <div class="mt-5">
+
+            <h3 class="mb-4">
+                📚 Cărțile recomandate de prietenul tău virtual
+            </h3>
+
+            @if (maxPrice.HasValue)
+            {
+                <div class="alert alert-info">
+
+                    Buget maxim pe carte:
+                    <strong>
+                        @maxPrice.Value.ToString("0.00") lei
+                    </strong>
+
+                </div>
+            }
+
+            @if (results.Count == 0)
+            {
+                <div class="alert alert-info">
+
+                    Nu am găsit cărți potrivite în catalog.
+                    Poți continua conversația pentru
+                    a modifica preferințele sau bugetul.
+
+                </div>
+            }
+            else
+            {
+                <p class="text-muted">
+
+                    Cărțile au fost selectate din catalogul
+                    librăriei și ordonate după relevanța
+                    față de preferințele tale.
+
+                </p>
+
+                <div class="row g-4">
+
+                    @foreach (var book in results)
+                    {
+                        <div class="col-md-6 col-lg-4">
+
+                            <div class="card h-100 shadow-sm">
+
+                                <img src="@BookImageHelper.GetImagePath(book.Title)"
+                                     class="card-img-top"
+                                     alt="Coperta cărții @book.Title"
+                                     style="height: 300px;
+                                object-fit: contain;
+                                padding: 15px;" />
+
+                                <div class="card-body d-flex flex-column">
+
+                                    <h5 class="card-title">
+                                        @book.Title
+                                    </h5>
+
+                                    <p class="text-muted mb-2">
+                                        @(book.Author?.Name ?? "Autor necunoscut")
+                                    </p>
+
+                                    <p class="small">
+
+                                        @(book.Description?.Length > 180
+                                            ? book.Description.Substring(0, 180) + "..."
+                                            : book.Description)
+
+                                    </p>
+
+                                    <p class="fw-bold mt-auto">
+                                        @book.Price.ToString("0.00") lei
+                                    </p>
+
+                                    <p>
+
+                                        @if (book.Stock > 0)
+                                        {
+                                            <span class="text-success">
+
+                                                În stoc: @book.Stock
+
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-warning">
+
+                                                Momentan indisponibilă
+
+                                            </span>
+                                        }
+
+                                    </p>
+
+                                    <a asp-controller="Catalog"
+                                       asp-action="Detalii"
+                                       asp-route-id="@book.BookId"
+                                       class="btn btn-primary">
+
+                                        Vezi detalii
+
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+                    }
+
+                </div>
+            }
+
+        </div>
+    }
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const chatWindow = document.getElementById("chatWindow");
+        const chatForm = document.getElementById("chatForm");
+        const queryInput = document.getElementById("query");
+        const sendButton = document.getElementById("sendButton");
+        const resetButton = document.getElementById("resetButton");
+        const loadingMessage = document.getElementById("loadingMessage");
+
+        let isSubmitting = false;
+
+        function scrollToBottom() {
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        scrollToBottom();
+
+        chatForm.addEventListener("submit", function (event) {
+
+            const message = queryInput.value.trim();
+
+            if (message.length === 0 || isSubmitting) {
+                event.preventDefault();
+                return;
+            }
+
+            isSubmitting = true;
+
+            const wrapper = document.createElement("div");
+            wrapper.className = "d-flex justify-content-end mb-3";
+
+            const bubble = document.createElement("div");
+            bubble.className = "ai-message ai-user-message";
+
+            const label = document.createElement("div");
+            label.className = "ai-message-label";
+            label.textContent = "Tu";
+
+            const content = document.createElement("div");
+            content.className = "ai-message-content";
+            content.textContent = message;
+
+            bubble.appendChild(label);
+            bubble.appendChild(content);
+            wrapper.appendChild(bubble);
+
+            chatWindow.insertBefore(wrapper, loadingMessage);
+
+            loadingMessage.classList.remove("d-none");
+            loadingMessage.classList.add("d-flex");
+
+            sendButton.disabled = true;
+            resetButton.disabled = true;
+
+            sendButton.textContent = "Se procesează...";
+
+            // Pastram mesajul pentru trimiterea catre controller.
+            const submittedQuery = document.createElement("input");
+            submittedQuery.type = "hidden";
+            submittedQuery.name = "query";
+            submittedQuery.value = message;
+            chatForm.appendChild(submittedQuery);
+
+            // Golim imediat campul vizibil, fara a pierde mesajul.
+            queryInput.disabled = true;
+            queryInput.value = "";
+
+            scrollToBottom();
+        });
+
+    });
+</script>

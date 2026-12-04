@@ -1,7 +1,7 @@
-﻿
-using LibrarieOnline.Data;
+﻿using LibrarieOnline.Data;
 using LibrarieOnline.Models;
 using LibrarieOnline.Repositories;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
 
@@ -11,13 +11,16 @@ namespace LibrarieOnline.Services
     {
         private readonly IBookRepository _bookRepository;
         private readonly ApplicationDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public BookService(
             IBookRepository bookRepository,
-            ApplicationDbContext context)
+            ApplicationDbContext context,
+            UserManager<ApplicationUser> userManager)
         {
             _bookRepository = bookRepository;
             _context = context;
+            _userManager = userManager;
         }
 
         public async Task<List<Book>> GetAllBooks() =>
@@ -29,8 +32,28 @@ namespace LibrarieOnline.Services
         public async Task AddBook(Book book) =>
             await _bookRepository.Add(book);
 
-        public async Task UpdateBook(Book book) =>
-            await _bookRepository.Update(book);
+        // Editarea datelor cartii fara modificarea stocului.
+        public async Task UpdateBook(Book book)
+        {
+            var existingBook = await _context.Books
+                .FirstOrDefaultAsync(
+                    b => b.BookId == book.BookId);
+
+            if (existingBook == null)
+                return;
+
+            existingBook.Title = book.Title;
+            existingBook.Price = book.Price;
+            existingBook.AuthorId = book.AuthorId;
+            existingBook.CategoryId = book.CategoryId;
+            existingBook.PublisherId = book.PublisherId;
+            existingBook.Description = book.Description;
+            existingBook.ISBN = book.ISBN;
+
+            // Stocul existent ramane neschimbat.
+
+            await _context.SaveChangesAsync();
+        }
 
         public async Task DeleteBook(int id) =>
             await _bookRepository.Delete(id);
@@ -58,7 +81,7 @@ namespace LibrarieOnline.Services
                 await _bookRepository.AddOrderWithItem(book);
         }
 
-        // Reaprovizionare automată cu alocare FIFO.
+        // Reaprovizionare automata cu alocare FIFO.
         public async Task<bool> AddStock(int bookId, int quantity)
         {
             if (quantity <= 0)
@@ -76,16 +99,10 @@ namespace LibrarieOnline.Services
 
             int oldStock = book.Stock;
 
-            // Stocul reprezintă disponibilul net,
-            // după scăderea exemplarelor precomandate.
             book.Stock = checked(book.Stock + quantity);
 
-            // Exemplarele nou sosite acoperă întâi
-            // precomenzile, în ordinea plasării lor.
             int availableForPreorders = quantity;
 
-            // Dacă există stoc pozitiv și precomenzi
-            // vechi neactualizate, le putem reconcilia.
             if (oldStock > 0)
                 availableForPreorders =
                     checked(availableForPreorders + oldStock);
@@ -93,14 +110,16 @@ namespace LibrarieOnline.Services
             await AllocatePreordersAsync(
                 book, availableForPreorders);
 
+            await UpdateStockNotificationsAsync(
+                book, oldStock);
+
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
 
             return true;
         }
 
-        // Pentru precomenzile reaprovizionate anterior,
-        // fără a adăuga artificial exemplare noi.
+        // Sincronizarea precomenzilor existente.
         public async Task<bool> SynchronizePreorders(int bookId)
         {
             await using var transaction =
@@ -113,11 +132,14 @@ namespace LibrarieOnline.Services
             if (book == null)
                 return false;
 
-            // Folosim doar exemplarele deja disponibile.
-            int availableForPreorders = Math.Max(0, book.Stock);
+            int availableForPreorders =
+                Math.Max(0, book.Stock);
 
             await AllocatePreordersAsync(
                 book, availableForPreorders);
+
+            await UpdateStockNotificationsAsync(
+                book, book.Stock);
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -125,6 +147,7 @@ namespace LibrarieOnline.Services
             return true;
         }
 
+        // Alocarea exemplarelor in ordinea comenzilor.
         private async Task AllocatePreordersAsync(
             Book book, int availableQuantity)
         {
@@ -152,24 +175,91 @@ namespace LibrarieOnline.Services
                 item.PendingQuantity -= allocated;
                 availableQuantity -= allocated;
 
-                // Notificarea este creată o singură dată,
-                // la acoperirea integrală a precomenzii.
-                if (item.PendingQuantity == 0 &&
-                    item.Order != null &&
-                    !string.IsNullOrWhiteSpace(item.Order.UserId))
+                if (item.PendingQuantity == 0)
                 {
-                    _context.Notifications.Add(new Notification
+                    // Rezolvam notificarea de precomanda
+                    // corespunzatoare comenzii si cartii.
+                    var preorderNotifications =
+                        await _context.Notifications
+                            .Where(n =>
+                                n.BookId == book.BookId &&
+                                n.OrderId == item.OrderId &&
+                                !n.IsResolved &&
+                                n.Message.Contains("pe precomandă"))
+                            .ToListAsync();
+
+                    foreach (var notification
+                        in preorderNotifications)
                     {
-                        UserId = item.Order.UserId,
-                        OrderId = item.OrderId,
-                        Message =
-                            $"Cartea „{book.Title}” din comanda " +
-                            $"#{item.OrderId} este disponibilă. " +
-                            "Precomanda a fost acoperită integral " +
-                            "și urmează să fie procesată.",
-                        CreatedAt = DateTime.UtcNow,
-                        IsRead = false
-                    });
+                        notification.IsResolved = true;
+                    }
+
+                    // Notificam clientul.
+                    if (item.Order != null &&
+                        !string.IsNullOrWhiteSpace(
+                            item.Order.UserId))
+                    {
+                        _context.Notifications.Add(
+                            new Notification
+                            {
+                                UserId = item.Order.UserId,
+                                OrderId = item.OrderId,
+                                BookId = book.BookId,
+                                Message =
+                                    $"Cartea „{book.Title}” din comanda " +
+                                    $"#{item.OrderId} este disponibilă. " +
+                                    "Precomanda a fost acoperită integral " +
+                                    "și urmează să fie procesată.",
+                                CreatedAt = DateTime.UtcNow,
+                                IsRead = false
+                            });
+                    }
+                }
+            }
+        }
+
+        // Actualizarea alarmelor de stoc.
+        private async Task UpdateStockNotificationsAsync(
+            Book book, int oldStock)
+        {
+            var stockAlerts = await _context.Notifications
+                .Where(n =>
+                    n.BookId == book.BookId &&
+                    !n.IsResolved &&
+                    n.Message.StartsWith("Alarmă stoc:"))
+                .ToListAsync();
+
+            // Alarma este activa numai la stoc zero.
+            if (book.Stock != 0 || oldStock < 0)
+            {
+                foreach (var notification in stockAlerts)
+                {
+                    notification.IsResolved = true;
+                }
+            }
+
+            // Daca stocul trece de la negativ la zero,
+            // generam o alarma noua pentru administratori.
+            if (oldStock < 0 && book.Stock == 0)
+            {
+                var admins =
+                    await _userManager.GetUsersInRoleAsync("Admin");
+
+                foreach (var admin in admins)
+                {
+                    _context.Notifications.Add(
+                        new Notification
+                        {
+                            UserId = admin.Id,
+                            OrderId = null,
+                            BookId = book.BookId,
+                            Message =
+                                $"Alarmă stoc: Cartea „{book.Title}” " +
+                                "a ajuns la stoc 0.",
+                            CreatedAt = DateTime.UtcNow,
+                            IsRead = false,
+                            IsResolved = false
+                        });
                 }
             }
         }

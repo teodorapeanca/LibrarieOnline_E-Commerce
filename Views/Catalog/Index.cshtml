@@ -360,6 +360,39 @@
 
     <div class="col-lg-9">
 
+        <!-- CAUTARE LOCALA IN CATALOG (FARA AI) -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <label for="catalogLiveSearch" class="form-label fw-bold">
+                    🔎 Caută în catalog
+                </label>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label for="catalogSearchField" class="form-label">Caută după</label>
+                        <select id="catalogSearchField" class="form-select">
+                            <option value="all">Toate câmpurile</option>
+                            <option value="title">Titlu</option>
+                            <option value="author">Autor</option>
+                            <option value="category">Categorie</option>
+                            <option value="description">Descriere</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <label for="catalogLiveSearch" class="form-label">Textul căutat</label>
+                        <input id="catalogLiveSearch"
+                               type="search"
+                               class="form-control"
+                               placeholder="Scrie ce dorești să găsești..."
+                               autocomplete="off" />
+                    </div>
+                </div>
+                <div id="catalogSearchCount" class="form-text" aria-live="polite"></div>
+            </div>
+        </div>
+        <div id="catalogSearchEmpty" class="alert alert-info d-none" role="status">
+            Nu am găsit cărți care să conțină textul căutat în lista afișată.
+        </div>
+
         <!-- SORTARE SEPARATA -->
 
         <div class="d-flex justify-content-end align-items-end gap-2 flex-wrap mb-3">
@@ -435,6 +468,12 @@
                         @foreach (var item in Model)
                         {
                             <tr id="carte-@item.BookId"
+                                data-catalog-book="true"
+                                data-search="@($"{item.Title} {item.Author?.Name} {item.Category?.Name} {item.Publisher?.Name} {item.Description}")"
+                                data-title="@item.Title"
+                                data-author="@item.Author?.Name"
+                                data-category="@item.Category?.Name"
+                                data-description="@item.Description"
                                 class="@(selectedBookId == item.BookId ? "catalog-selected-book" : "")"
                                 style="scroll-margin-top: 110px;">
 
@@ -540,6 +579,12 @@
                         LibrarieOnline.Services.BookImageHelper.GetImagePath(item.Title);
 
                     <div class="col-md-6 col-xl-4 mb-4 carte-catalog"
+                         data-catalog-book="true"
+                         data-search="@($"{item.Title} {item.Author?.Name} {item.Category?.Name} {item.Publisher?.Name} {item.Description}")"
+                         data-title="@item.Title"
+                         data-author="@item.Author?.Name"
+                         data-category="@item.Category?.Name"
+                         data-description="@item.Description"
                          id="carte-@item.BookId"
                          style="scroll-margin-top: 100px;">
 
@@ -679,3 +724,48 @@
         });
     </script>
 }
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const input = document.getElementById("catalogLiveSearch");
+        const field = document.getElementById("catalogSearchField");
+        const count = document.getElementById("catalogSearchCount");
+        const empty = document.getElementById("catalogSearchEmpty");
+        const books = Array.from(document.querySelectorAll('[data-catalog-book="true"]'));
+
+        if (!input || !field || !count || !empty) return;
+
+        function normalize(text) {
+            return (text || "")
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLocaleLowerCase("ro-RO")
+                .trim();
+        }
+
+        function filterBooks() {
+            const query = normalize(input.value);
+            let visible = 0;
+
+            books.forEach(function (book) {
+                const selectedField = field.value;
+                const content = normalize(selectedField === "all"
+                    ? book.dataset.search
+                    : book.dataset[selectedField]);
+                const matches = !query || content.includes(query);
+                book.classList.toggle("d-none", !matches);
+                if (matches) visible++;
+            });
+
+            count.textContent = query
+                ? `${visible} din ${books.length} cărți afișate corespund căutării.`
+                : `${books.length} cărți afișate în catalog.`;
+
+            empty.classList.toggle("d-none", !query || visible > 0 || books.length === 0);
+        }
+
+        input.addEventListener("input", filterBooks);
+        field.addEventListener("change", filterBooks);
+        filterBooks();
+    });
+</script>

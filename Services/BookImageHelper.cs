@@ -152,7 +152,30 @@ namespace LibrarieOnline.Services
                 ["Jocul ielelor / Danton"] = "jocul-ielelor-danton.png",
                 ["Creanga de aur / Ostrovul lupilor"] = "creanga-de-aur-ostrovul-lupilor.png",
                 ["Zodia Cancerului sau vremea Ducăi-Vodă"] = "zodia-cancerului.png",
+                // Coperte noi - noiembrie 2026
 
+                ["Zidul"] = "zidul.png",
+                ["Prima iubire"] = "prima-iubire.png",
+                ["Un cuib de nobili. Rudin"] = "un-cuib-de-nobili-rudin.png",
+                ["Jocul îngerului"] = "jocul-ingerului.png",
+                ["Prizonierul cerului"] = "prizonierul-cerului.png",
+                ["Fantoma din Canterville"] = "fantoma-din-canterville.png",
+
+                ["Prințul fericit și alte povestiri"] = "printul-fericit-si-alte-povestiri.png",
+                ["Insula pierdută"] = "insula-pierduta.png",
+                ["Șatra"] = "satra.png",
+                ["Hagi Tudose"] = "hagi-tudose.png",
+                ["Viforul"] = "viforul.png",
+                ["Jocul cu moartea"] = "jocul-cu-moartea.png",
+                ["Ce mult te-am iubit"] = "ce-mult-te-am-iubit.png",
+
+                ["Fals tratat de manipulare"] = "fals-tratat-de-manipulare.png",
+                ["Variațiuni pe o temă dată"] = "variatiuni-pe-o-tema-data.png",
+                ["Banco"] = "banco.png",
+                ["Banco, volumul II"] = "banco-volumul-2.png",
+                ["Legiunea blestemaților"] = "legiunea-blestematilor.png",
+                ["Monte Cassino"] = "monte-cassino.png",
+                ["Jean Santeuil"] = "jean-santeuil.png",
 
             };
 

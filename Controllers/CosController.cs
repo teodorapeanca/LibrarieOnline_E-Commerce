@@ -294,8 +294,21 @@ namespace LibrarieOnline.Controllers
 
                 book.Stock = checked(book.Stock - cartItem.Quantity);
 
-                // TIP 1: Alarma de stoc.
-                if (oldStock > 0 && book.Stock <= 0)
+                // Inchidem alarmele vechi cand starea se schimba.
+                if (book.Stock != 0 || oldStock != 0)
+                {
+                    var previousAlerts = await _context.Notifications
+                        .Where(n => n.BookId == book.BookId &&
+                            !n.IsResolved &&
+                            n.Message.StartsWith("Alarmă stoc:"))
+                        .ToListAsync();
+
+                    foreach (var notification in previousAlerts)
+                        notification.IsResolved = true;
+                }
+
+                // TIP 1: Alarma de stoc, exclusiv la zero.
+                if (oldStock > 0 && book.Stock == 0)
                 {
                     foreach (var admin in admins)
                     {
@@ -306,7 +319,7 @@ namespace LibrarieOnline.Controllers
                             BookId = book.BookId,
                             Message =
                                 $"Alarmă stoc: Cartea „{book.Title}” " +
-                                "a ajuns la stoc 0 sau negativ.",
+                                "a ajuns la stoc 0.",
                             CreatedAt = DateTime.UtcNow,
                             IsRead = false
                         });

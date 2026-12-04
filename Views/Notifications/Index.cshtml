@@ -73,15 +73,41 @@
 
                             @if (isStockAlert)
                             {
-                                <span class="badge bg-danger mb-2">
-                                    Alarmă stoc
-                                </span>
+                                if (notification.IsResolved)
+                                {
+                                    <span class="badge bg-secondary mb-2 text-decoration-line-through">
+                                        Alarmă stoc
+                                    </span>
+
+                                    <span class="badge bg-success mb-2 ms-1">
+                                        ✓ Rezolvată
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger mb-2">
+                                        Alarmă stoc
+                                    </span>
+                                }
                             }
                             else if (isPreorder)
                             {
-                                <span class="badge bg-warning text-dark mb-2">
-                                    Precomandă nouă
-                                </span>
+                                if (notification.IsResolved)
+                                {
+                                    <span class="badge bg-secondary mb-2 text-decoration-line-through">
+                                        Precomandă nouă
+                                    </span>
+
+                                    <span class="badge bg-success mb-2 ms-1">
+                                        ✓ Rezolvată
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark mb-2">
+                                        Precomandă nouă
+                                    </span>
+                                }
                             }
 
                             <p class="mb-2">
@@ -120,6 +146,7 @@
                                             class="btn btn-sm btn-primary">
                                         Vezi cartea în Catalog
                                     </button>
+
                                 </form>
                             }
 
@@ -139,6 +166,7 @@
                                             class="btn btn-sm btn-outline-success">
                                         Marchează citită
                                     </button>
+
                                 </form>
                             }
 
@@ -147,6 +175,7 @@
                     </div>
 
                 </div>
+
             </div>
         }
     }

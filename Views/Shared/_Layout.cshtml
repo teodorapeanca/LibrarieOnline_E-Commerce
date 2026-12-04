@@ -1,37 +1,18 @@
-﻿
-@using Microsoft.AspNetCore.Identity
-@using Microsoft.EntityFrameworkCore
-@using LibrarieOnline.Data
+﻿@using Microsoft.AspNetCore.Identity
 @using LibrarieOnline.Models
-
-@inject ApplicationDbContext NotificationDb
-@inject UserManager<ApplicationUser> NotificationUserManager
-
-@{
-    int unreadNotifications = 0;
-
-    if (User.Identity?.IsAuthenticated == true)
-    {
-        var currentUserId = NotificationUserManager.GetUserId(User);
-
-        unreadNotifications = await NotificationDb.Notifications
-            .CountAsync(n =>
-                n.UserId == currentUserId &&
-                !n.IsRead);
-    }
-}
+@inject SignInManager<ApplicationUser> SignInManager
 
 <!DOCTYPE html>
 <html lang="ro">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>@ViewData["Title"] - Librărie Online</title>
 
     <link rel="stylesheet"
-          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css"
+          asp-append-version="true" />
 
     <link rel="stylesheet"
           href="~/css/site.css"
@@ -40,46 +21,57 @@
     <link rel="stylesheet"
           href="~/LibrarieOnline.styles.css"
           asp-append-version="true" />
-          
-<style>
-    header.sticky-top {
-        z-index: 1030;
-        background-color: white;
-    }
-</style>
 
+    <style>
+        .notification-badge {
+            background-color: #dc3545;
+            color: white;
+            border-radius: 50px;
+            min-width: 19px;
+            height: 19px;
+            padding: 0 5px;
+            font-size: 11px;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+    </style>
 </head>
 
 <body>
-    <header class="sticky-top">
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm mb-3">
             <div class="container-fluid">
 
-                <a class="navbar-brand"
+                <a class="navbar-brand fw-bold"
                    asp-controller="Home"
                    asp-action="Index">
-                    Librărie Online
+                    📚 Librărie Online
                 </a>
 
                 <button class="navbar-toggler"
                         type="button"
                         data-bs-toggle="collapse"
-                        data-bs-target=".navbar-collapse"
-                        aria-controls="navbarSupportedContent"
+                        data-bs-target="#navbarMain"
+                        aria-controls="navbarMain"
                         aria-expanded="false"
-                        aria-label="Toggle navigation">
+                        aria-label="Deschide meniul">
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <div class="navbar-collapse collapse"
+                     id="navbarMain">
 
-                    <ul class="navbar-nav flex-grow-1">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
 
                         <li class="nav-item">
                             <a class="nav-link text-dark"
                                asp-controller="Home"
                                asp-action="Index">
-                                Home
+                                Acasă
                             </a>
                         </li>
 
@@ -91,77 +83,81 @@
                             </a>
                         </li>
 
-                        @* Meniuri vizibile doar pentru Admin *@
-                        @if (User.IsInRole("Admin"))
+                        @if (SignInManager.IsSignedIn(User))
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Authors"
-                                   asp-action="Index">
-                                    Autori
-                                </a>
-                            </li>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark"
+                                       asp-controller="Authors"
+                                       asp-action="Index">
+                                        Autori
+                                    </a>
+                                </li>
 
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Categories"
-                                   asp-action="Index">
-                                    Categorii
-                                </a>
-                            </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark"
+                                       asp-controller="Categories"
+                                       asp-action="Index">
+                                        Categorii
+                                    </a>
+                                </li>
 
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Publishers"
-                                   asp-action="Index">
-                                    Edituri
-                                </a>
-                            </li>
-                        }
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark"
+                                       asp-controller="Publishers"
+                                       asp-action="Index">
+                                        Edituri
+                                    </a>
+                                </li>
+                            }
 
-                        @* Meniuri vizibile doar pentru User *@
-                        @if (User.IsInRole("User"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Cos"
-                                   asp-action="Index">
-                                    Coș
-                                </a>
-                            </li>
+                            @if (User.IsInRole("User"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark"
+                                       asp-controller="Cart"
+                                       asp-action="Index">
+                                        Coș
+                                    </a>
+                                </li>
 
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Favorites"
-                                   asp-action="Index">
-                                    Favorite
-                                </a>
-                            </li>
-                        }
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark"
+                                       asp-controller="Favorites"
+                                       asp-action="Index">
+                                        Favorite
+                                    </a>
+                                </li>
+                            }
 
-                        @* Notificari pentru utilizatorii autentificati *@
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
                             <li class="nav-item">
                                 <a class="nav-link text-dark"
                                    asp-controller="Notifications"
                                    asp-action="Index">
+                                    Notificări
+                                    <span id="notificationBadge"
+                                          class="notification-badge d-none"
+                                          aria-live="polite">
+                                    </span>
+                                </a>
+                            </li>
 
-                                    🔔 Notificări
-
-                                    @if (unreadNotifications > 0)
-                                    {
-                                        <span class="badge bg-danger">
-                                            @unreadNotifications
-                                        </span>
-                                    }
+                            <!-- PRIETENUL VIRTUAL AI -->
+                            <li class="nav-item">
+                                <a class="nav-link text-primary fw-semibold"
+                                   asp-controller="SemanticSearch"
+                                   asp-action="Index">
+                                    🤖 Consultă-te cu prietenul tău virtual
                                 </a>
                             </li>
                         }
 
                     </ul>
 
-                    <partial name="_LoginPartial" />
+                    <ul class="navbar-nav ms-auto">
+                        <partial name="_LoginPartial" />
+                    </ul>
 
                 </div>
             </div>
@@ -175,15 +171,70 @@
     </div>
 
     <footer class="border-top footer text-muted">
-        <div class="container">
+        <div class="container py-3">
             &copy; @DateTime.Now.Year - Librărie Online
         </div>
     </footer>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
     <script src="~/js/site.js"
             asp-append-version="true"></script>
+
+    @if (SignInManager.IsSignedIn(User))
+    {
+        <script>
+            async function updateNotificationBadge() {
+                const badge = document.getElementById("notificationBadge");
+
+                if (!badge) {
+                    return;
+                }
+
+                try {
+                    const response = await fetch(
+                        '@Url.Action("UnreadCount", "Notifications")',
+                        {
+                            cache: "no-store",
+                            credentials: "same-origin"
+                        }
+                    );
+
+                    if (!response.ok || response.redirected) {
+                        return;
+                    }
+
+                    const data = await response.json();
+                    const count = data.count;
+
+                    if (count > 0) {
+                        badge.textContent = count > 99 ? "99+" : count;
+
+                        badge.setAttribute(
+                            "aria-label",
+                            count + " notificări necitite"
+                        );
+
+                        badge.classList.remove("d-none");
+                    } else {
+                        badge.textContent = "";
+                        badge.classList.add("d-none");
+                    }
+                } catch (error) {
+                    console.error(
+                        "Eroare la actualizarea notificărilor:",
+                        error
+                    );
+                }
+            }
+
+            updateNotificationBadge();
+
+            setInterval(updateNotificationBadge, 5000);
+        </script>
+    }
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

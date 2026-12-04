@@ -1,5 +1,4 @@
-﻿
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using LibrarieOnline.Data;
 using LibrarieOnline.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -40,6 +39,25 @@ namespace LibrarieOnline.Controllers
                 .ToListAsync();
 
             return View(notifications);
+        }
+
+        // Returneaza numarul notificarilor necitite.
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> UnreadCount()
+        {
+            var userId = _userManager.GetUserId(User);
+
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
+
+            var count = await _context.Notifications
+                .AsNoTracking()
+                .CountAsync(n =>
+                    n.UserId == userId &&
+                    !n.IsRead);
+
+            return Json(new { count });
         }
 
         // Deschide notificarea si o marcheaza drept citita.

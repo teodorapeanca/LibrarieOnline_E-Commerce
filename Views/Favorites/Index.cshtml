@@ -53,18 +53,42 @@ else
                             @item.Book.Price.ToString("0.00") RON
                         </p>
 
+                        @if (item.Book.Stock > 0)
+                        {
+                            <span class="badge bg-success">
+                                În stoc
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark">
+                                Precomandă
+                            </span>
+                        }
+
                     </div>
 
                     <div class="card-footer bg-white border-0">
-
                         <div class="d-flex flex-wrap gap-2">
 
-                            <a asp-controller="Cos"
-                               asp-action="AddToCart"
-                               asp-route-id="@item.Book.BookId"
-                               class="btn btn-success">
-                                🛒 Adaugă în coș
-                            </a>
+                            @if (item.Book.Stock > 0)
+                            {
+                                <a asp-controller="Cos"
+                                   asp-action="AddToCart"
+                                   asp-route-id="@item.Book.BookId"
+                                   class="btn btn-success">
+                                    🛒 Adaugă în coș
+                                </a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Cos"
+                                   asp-action="AddToCart"
+                                   asp-route-id="@item.Book.BookId"
+                                   class="btn btn-outline-warning">
+                                    🛒 Precomandă
+                                </a>
+                            }
 
                             <a asp-controller="Favorites"
                                asp-action="Remove"
@@ -74,7 +98,6 @@ else
                             </a>
 
                         </div>
-
                     </div>
 
                 </div>
