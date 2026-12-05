@@ -3,6 +3,7 @@ using LibrarieOnline.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -11,10 +12,14 @@ namespace LibrarieOnline.Controllers
     public class CatalogController : Controller
     {
         private readonly IBookService _bookService;
+        private readonly BookPopularityService _bookPopularityService;
 
-        public CatalogController(IBookService bookService)
+        public CatalogController(
+            IBookService bookService,
+            BookPopularityService bookPopularityService)
         {
             _bookService = bookService;
+            _bookPopularityService = bookPopularityService;
         }
 
         public async Task<IActionResult> Index(
@@ -93,45 +98,101 @@ namespace LibrarieOnline.Controllers
             }
 
             // 5. Incarcam optiunile pentru filtre
-            if (User.IsInRole("Admin") || User.IsInRole("User"))
+            bool isAdmin = User.IsInRole("Admin");
+            bool isUser = User.IsInRole("User");
+
+            if (isAdmin || isUser)
             {
                 ViewBag.Authors = await _bookService.GetAuthors();
                 ViewBag.Categories = await _bookService.GetCategories();
                 ViewBag.Publishers = await _bookService.GetPublishers();
             }
 
-            // 6. Sortare
+            // 6. Pregatim statisticile de popularitate
             sortOrder = sortOrder?.Trim().ToLowerInvariant();
 
-            books = sortOrder switch
+            var ratingStatistics =
+                new Dictionary<int, BookPopularityStatistics>();
+
+            // Adminul vede statisticile indiferent de sortare.
+            // Pentru User si vizitatori, statisticile sunt necesare
+            // atunci cand se solicita sortarea dupa popularitate.
+            if (isAdmin || sortOrder == "popularity")
             {
-                "price_asc" => books
-                    .OrderBy(b => b.Price)
+                ratingStatistics =
+                    await _bookPopularityService.GetAllStatisticsAsync();
+            }
+
+            // Transmitem statisticile catre interfata Adminului.
+            if (isAdmin)
+            {
+                ViewBag.PopularityStatistics = ratingStatistics;
+            }
+
+            // 7. Sortare
+            if (sortOrder == "popularity")
+            {
+                books = books
+
+                    // Criteriul 1: punctajul total de popularitate.
+                    // Cartile neevaluate au punctajul zero.
+                    .OrderByDescending(b =>
+                        ratingStatistics.TryGetValue(
+                            b.BookId, out var statistics)
+                            ? statistics.PopularityScore
+                            : 0)
+
+                    // Criteriul 2: media evaluarilor.
+                    .ThenByDescending(b =>
+                        ratingStatistics.TryGetValue(
+                            b.BookId, out var statistics)
+                            ? statistics.AverageRating ?? 0.0
+                            : 0.0)
+
+                    // Criteriul 3: numarul evaluarilor.
+                    .ThenByDescending(b =>
+                        ratingStatistics.TryGetValue(
+                            b.BookId, out var statistics)
+                            ? statistics.RatingCount
+                            : 0)
+
+                    // Criteriul 4: titlul cartii.
                     .ThenBy(
                         b => (b.Title ?? "").Trim(),
                         StringComparer.CurrentCultureIgnoreCase)
-                    .ToList(),
 
-                "price_desc" => books
-                    .OrderByDescending(b => b.Price)
-                    .ThenBy(
-                        b => (b.Title ?? "").Trim(),
-                        StringComparer.CurrentCultureIgnoreCase)
-                    .ToList(),
+                    .ThenBy(b => b.BookId)
+                    .ToList();
+            }
+            else
+            {
+                books = sortOrder switch
+                {
+                    "price_asc" => books
+                        .OrderBy(b => b.Price)
+                        .ThenBy(
+                            b => (b.Title ?? "").Trim(),
+                            StringComparer.CurrentCultureIgnoreCase)
+                        .ToList(),
 
-                "title_asc" => books
-                    .OrderBy(
-                        b => (b.Title ?? "").Trim(),
-                        StringComparer.CurrentCultureIgnoreCase)
-                    .ToList(),
+                    "price_desc" => books
+                        .OrderByDescending(b => b.Price)
+                        .ThenBy(
+                            b => (b.Title ?? "").Trim(),
+                            StringComparer.CurrentCultureIgnoreCase)
+                        .ToList(),
 
-                // Popularitatea nu este implementata inca
-                "popularity" => books,
+                    "title_asc" => books
+                        .OrderBy(
+                            b => (b.Title ?? "").Trim(),
+                            StringComparer.CurrentCultureIgnoreCase)
+                        .ToList(),
 
-                _ => books
-            };
+                    _ => books
+                };
+            }
 
-            // 7. Pastram optiunile selectate
+            // 8. Pastram optiunile selectate
             ViewBag.SelectedBookId = id;
             ViewBag.SelectedMaxPrice = maxPrice;
             ViewBag.SelectedAvailability = availability;

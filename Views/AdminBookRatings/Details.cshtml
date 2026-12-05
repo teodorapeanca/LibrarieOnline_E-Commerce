@@ -1,0 +1,482 @@
+﻿@model LibrarieOnline.Models.Book
+@using LibrarieOnline.Models
+@using LibrarieOnline.Services
+
+@{
+    ViewData["Title"] = "Nota cărții";
+
+    var statistics = ViewBag.PopularityStatistics
+        as BookPopularityStatistics
+        ?? new BookPopularityStatistics
+        {
+            BookId = Model.BookId
+        };
+
+    var ratings = ViewBag.BookRatings as List<BookRating>
+        ?? new List<BookRating>();
+
+    var imagePath = BookImageHelper.GetImagePath(Model.Title);
+
+    string scoreClass = statistics.PopularityScore > 0
+        ? "text-success"
+        : statistics.PopularityScore < 0
+            ? "text-danger"
+            : "text-secondary";
+
+    var distribution = new[]
+    {
+        new { Stars = 5, Count = statistics.FiveStarCount },
+        new { Stars = 4, Count = statistics.FourStarCount },
+        new { Stars = 3, Count = statistics.ThreeStarCount },
+        new { Stars = 2, Count = statistics.TwoStarCount },
+        new { Stars = 1, Count = statistics.OneStarCount }
+    };
+}
+
+<div class="container py-4">
+
+    <h1 class="mb-4">Nota cărții</h1>
+
+    <!-- INFORMATII DESPRE CARTE -->
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+
+            <div class="row align-items-center g-4">
+
+                <div class="col-md-3 text-center">
+
+                    <img src="@imagePath"
+                         alt="Coperta cărții @Model.Title"
+                         style="width: 100%; max-width: 180px; height: 250px; object-fit: contain;" />
+
+                </div>
+
+                <div class="col-md-9">
+
+                    <h2 class="fw-bold mb-3">
+                        @Model.Title
+                    </h2>
+
+                    <p>
+                        <strong>Autor:</strong>
+                        @(Model.Author?.Name ?? "Autor necunoscut")
+                    </p>
+
+                    <p>
+                        <strong>Categorie:</strong>
+                        @Model.Category?.Name
+                    </p>
+
+                    <p>
+                        <strong>Editură:</strong>
+                        @Model.Publisher?.Name
+                    </p>
+
+                    @if (statistics.RatingCount == 0)
+                    {
+                        <span class="badge bg-secondary">
+                            Carte neevaluată
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success">
+                            Carte evaluată
+                        </span>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- STATISTICI GENERALE -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm text-center h-100">
+                <div class="card-body">
+
+                    <h6>Punctaj de popularitate</h6>
+
+                    <h2 class="fw-bold @scoreClass">
+                        @statistics.PopularityScore.ToString("+0;-0;0")
+                    </h2>
+
+                    <small class="text-muted">
+                        Punctaj net
+                    </small>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm text-center h-100">
+                <div class="card-body">
+
+                    <h6>Media evaluărilor</h6>
+
+                    @if (statistics.AverageRating.HasValue)
+                    {
+                        <h2 class="fw-bold text-warning">
+                            @statistics.AverageRating.Value.ToString("0.00") / 5
+                        </h2>
+                    }
+                    else
+                    {
+                        <h4 class="text-secondary">
+                            Neevaluată
+                        </h4>
+                    }
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm text-center h-100">
+                <div class="card-body">
+
+                    <h6>Număr total de evaluări</h6>
+
+                    <h2 class="fw-bold text-primary">
+                        @statistics.RatingCount
+                    </h2>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- DISTRIBUTIA EVALUARILOR -->
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+
+            <h4 class="mb-4">
+                Distribuția evaluărilor
+            </h4>
+
+            @foreach (var entry in distribution)
+            {
+                double percentage = statistics.RatingCount > 0
+                    ? entry.Count * 100.0 / statistics.RatingCount
+                    : 0;
+
+                string barWidth = percentage.ToString(
+                    "0.##",
+                    System.Globalization.CultureInfo.InvariantCulture);
+
+                <div class="row align-items-center mb-3">
+
+                    <div class="col-3 col-md-2">
+
+                        <strong>@entry.Stars</strong>
+
+                        <span class="text-warning">★</span>
+
+                    </div>
+
+                    <div class="col-6 col-md-8">
+
+                        <div class="progress" style="height: 20px;">
+
+                            <div class="progress-bar bg-warning"
+                                 role="progressbar"
+                                 style="width: @(barWidth)%;"
+                                 aria-label="@entry.Stars stele"
+                                 aria-valuenow="@barWidth"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-3 col-md-2 text-end">
+
+                        <strong>@entry.Count</strong>
+
+                        <small class="text-muted">
+                            (@percentage.ToString("0.0")%)
+                        </small>
+
+                    </div>
+
+                </div>
+            }
+
+        </div>
+    </div>
+
+    <!-- EVALUARILE INDIVIDUALE -->
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+
+            <h4 class="mb-4">
+                Evaluările individuale ale utilizatorilor
+            </h4>
+
+            @if (ratings.Any())
+            {
+                <div class="table-responsive">
+
+                    <table class="table table-striped table-bordered align-middle">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Nr.</th>
+                                <th>Utilizator</th>
+                                <th>Adresa de email</th>
+                                <th>Nota acordată</th>
+                                <th>Contribuție la popularitate</th>
+                                <th>Data evaluării</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @for (int i = 0; i < ratings.Count; i++)
+                            {
+                                var rating = ratings[i];
+
+                                int stars = rating.Rating.GetValueOrDefault();
+
+                                int contribution = stars - 3;
+
+                                string contributionClass = contribution > 0
+                                    ? "text-success"
+                                    : contribution < 0
+                                        ? "text-danger"
+                                        : "text-secondary";
+
+                                <tr>
+
+                                    <td>@(i + 1)</td>
+
+                                    <td>
+                                        @(rating.User?.UserName ?? "Utilizator necunoscut")
+                                    </td>
+
+                                    <td>
+                                        @(rating.User?.Email ?? "—")
+                                    </td>
+
+                                    <td>
+
+                                        <span class="text-warning"
+                                              style="font-size: 1.25rem;">
+
+                                            @(new string('★', stars))
+
+                                        </span>
+
+                                        <span class="text-secondary"
+                                              style="font-size: 1.25rem;">
+
+                                            @(new string('☆', 5 - stars))
+
+                                        </span>
+
+                                        <span class="ms-1">
+                                            @stars / 5
+                                        </span>
+
+                                    </td>
+
+                                    <td class="fw-bold @contributionClass">
+
+                                        @contribution.ToString("+0;-0;0")
+
+                                    </td>
+
+                                    <td>
+                                        @(rating.RatedAt.HasValue
+                                            ? rating.RatedAt.Value.ToString("dd.MM.yyyy HH:mm") + " UTC"
+                                            : "—")
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                        <tfoot class="table-light">
+
+                            <tr>
+
+                                <td colspan="4" class="fw-bold">
+                                    Punctaj total de popularitate
+                                </td>
+
+                                <td class="fw-bold @scoreClass">
+                                    @statistics.PopularityScore.ToString("+0;-0;0")
+                                </td>
+
+                                <td></td>
+
+                            </tr>
+
+                        </tfoot>
+
+                    </table>
+
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info mb-0">
+
+                    Această carte nu a primit încă nicio evaluare
+                    din partea utilizatorilor.
+
+                </div>
+            }
+
+        </div>
+    </div>
+
+    <!-- EXPLICAREA FORMULEI -->
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+
+            <h4 class="mb-3">
+                Cum se calculează popularitatea?
+            </h4>
+
+            <p>
+                Punctajul de popularitate reprezintă suma
+                contribuțiilor tuturor evaluărilor valide
+                primite de această carte.
+            </p>
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered text-center align-middle">
+
+                    <thead class="table-light">
+
+                        <tr>
+                            <th>Nota</th>
+                            <th>Semnificație</th>
+                            <th>Punctaj</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>5 stele</td>
+                            <td>Foarte apreciată</td>
+                            <td class="text-success fw-bold">+2</td>
+                        </tr>
+
+                        <tr>
+                            <td>4 stele</td>
+                            <td>Apreciată</td>
+                            <td class="text-success fw-bold">+1</td>
+                        </tr>
+
+                        <tr>
+                            <td>3 stele</td>
+                            <td>Neutră</td>
+                            <td class="text-secondary fw-bold">0</td>
+                        </tr>
+
+                        <tr>
+                            <td>2 stele</td>
+                            <td>Slab apreciată</td>
+                            <td class="text-danger fw-bold">-1</td>
+                        </tr>
+
+                        <tr>
+                            <td>1 stea</td>
+                            <td>Foarte slab apreciată</td>
+                            <td class="text-danger fw-bold">-2</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="bg-light border rounded p-3 mt-3">
+
+                <strong>Formula de calcul:</strong>
+
+                <p class="mt-2">
+                    Punctaj = 2 × N5 + N4 - N2 - 2 × N1
+                </p>
+
+                <p class="text-muted">
+                    N1, N2, N3, N4 și N5 reprezintă numărul
+                    evaluărilor pentru fiecare notă.
+                </p>
+
+                <strong>Calculul pentru această carte:</strong>
+
+                <p class="mt-2 mb-0">
+
+                    (2 × @statistics.FiveStarCount)
+                    + @statistics.FourStarCount
+                    - @statistics.TwoStarCount
+                    - (2 × @statistics.OneStarCount)
+
+                    =
+
+                    <strong class="@scoreClass">
+                        @statistics.PopularityScore.ToString("+0;-0;0")
+                    </strong>
+
+                </p>
+
+            </div>
+
+            <p class="text-muted mt-3 mb-0">
+
+                Cărțile neevaluate au punctajul zero,
+                dar nu au o medie a evaluărilor.
+                Popularitatea este calculată pe baza notelor,
+                nu a numărului de vânzări.
+
+            </p>
+
+        </div>
+    </div>
+
+    <!-- NAVIGARE -->
+
+    <div class="d-flex flex-wrap gap-2">
+
+        <a asp-controller="AdminBookRatings"
+           asp-action="Index"
+           class="btn btn-outline-dark">
+
+            ← Înapoi la evaluările cărților
+
+        </a>
+
+        <a asp-controller="Home"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+
+            Înapoi la pagina principală
+
+        </a>
+
+    </div>
+
+</div>

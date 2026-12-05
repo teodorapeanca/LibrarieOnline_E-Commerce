@@ -30,6 +30,10 @@
     bool isAdmin = User.IsInRole("Admin");
     bool isUser = User.IsInRole("User");
 
+    var popularityStatistics = ViewBag.PopularityStatistics
+        as System.Collections.Generic.Dictionary<int, LibrarieOnline.Services.BookPopularityStatistics>
+        ?? new System.Collections.Generic.Dictionary<int, LibrarieOnline.Services.BookPopularityStatistics>();
+
     string filtersFormId = isAdmin
         ? "adminCatalogFiltersForm"
         : "catalogFiltersForm";
@@ -430,7 +434,7 @@
 
                     <option value="popularity"
                             selected="@(selectedSortOrder == "popularity")">
-                        Popularitate (în curând)
+                        Popularitate
                     </option>
 
                 </select>
@@ -458,6 +462,7 @@
                             <th>Categorie</th>
                             <th>Editură</th>
                             <th>Preț</th>
+                            <th>Popularitate</th>
                             <th>Stoc</th>
                             <th>Acțiuni</th>
                         </tr>
@@ -487,6 +492,33 @@
 
                                 <td>
                                     @item.Price.ToString("0.00") RON
+                                </td>
+
+                                <td class="text-nowrap">
+                                    @if (popularityStatistics.TryGetValue(item.BookId, out var statistics) && statistics.RatingCount > 0)
+                                    {
+                                        var scoreClass = statistics.PopularityScore > 0
+                                            ? "text-success"
+                                            : statistics.PopularityScore < 0
+                                                ? "text-danger"
+                                                : "text-secondary";
+
+                                        <div class="fw-bold @scoreClass">
+                                            @statistics.PopularityScore.ToString("+0;-0;0")
+                                        </div>
+                                        <div class="small text-muted">
+                                            Media: @(statistics.AverageRating?.ToString("0.00")) / 5
+                                        </div>
+                                        <div class="small text-muted">
+                                            @statistics.RatingCount @(statistics.RatingCount == 1 ? "evaluare" : "evaluări")
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="fw-bold text-secondary">0</div>
+                                        <div class="small text-muted">Neevaluată</div>
+                                        <div class="small text-muted">0 evaluări</div>
+                                    }
                                 </td>
 
                                 <td>

@@ -1,0 +1,249 @@
+﻿@model IEnumerable<LibrarieOnline.Models.Book>
+@using LibrarieOnline.Services
+
+@{
+    ViewData["Title"] = "Evaluările cărților";
+
+    var books = Model.ToList();
+
+    var statistics = ViewBag.PopularityStatistics
+        as Dictionary<int, BookPopularityStatistics>
+        ?? new Dictionary<int, BookPopularityStatistics>();
+
+    int evaluatedBooks = books.Count(b =>
+        statistics.ContainsKey(b.BookId));
+
+    int totalRatings = statistics.Values.Sum(s => s.RatingCount);
+}
+
+<div class="container py-4">
+
+    <h1 class="mb-3">Evaluările cărților</h1>
+
+    <p class="text-muted mb-4">
+        Consultă evaluările oferite de utilizatori
+        și statisticile fiecărei cărți din catalog.
+    </p>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100 text-center">
+                <div class="card-body">
+                    <h6>Total cărți</h6>
+                    <h2 class="fw-bold">@books.Count</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100 text-center">
+                <div class="card-body">
+                    <h6>Cărți evaluate</h6>
+                    <h2 class="fw-bold text-success">
+                        @evaluatedBooks
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100 text-center">
+                <div class="card-body">
+                    <h6>Cărți neevaluate</h6>
+                    <h2 class="fw-bold text-secondary">
+                        @(books.Count - evaluatedBooks)
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100 text-center">
+                <div class="card-body">
+                    <h6>Total evaluări</h6>
+                    <h2 class="fw-bold text-primary">
+                        @totalRatings
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+
+            <label for="bookRatingsSearch"
+                   class="form-label fw-bold">
+                🔎 Caută o carte
+            </label>
+
+            <input type="search"
+                   id="bookRatingsSearch"
+                   class="form-control"
+                   placeholder="Introdu titlul cărții sau numele autorului..."
+                   autocomplete="off" />
+
+            <div id="bookRatingsCount"
+                 class="form-text"
+                 aria-live="polite">
+            </div>
+
+        </div>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="table table-striped table-bordered align-middle">
+
+            <thead class="table-light">
+                <tr>
+                    <th>Nr.</th>
+                    <th>Copertă</th>
+                    <th>Titlul cărții</th>
+                    <th>Autor</th>
+                    <th>Număr evaluări</th>
+                    <th>Acțiuni</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @for (int i = 0; i < books.Count; i++)
+                {
+                    var book = books[i];
+
+                    var imagePath =
+                        BookImageHelper.GetImagePath(book.Title);
+
+                    int ratingCount =
+                        statistics.TryGetValue(
+                            book.BookId, out var bookStatistics)
+                            ? bookStatistics.RatingCount
+                            : 0;
+
+                    <tr data-book-rating-row="true"
+                        data-search="@($"{book.Title} {book.Author?.Name}")">
+
+                        <td>@(i + 1)</td>
+
+                        <td>
+                            <img src="@imagePath"
+                                 alt="Coperta cărții @book.Title"
+                                 loading="lazy"
+                                 style="width: 55px; height: 80px; object-fit: contain;" />
+                        </td>
+
+                        <td class="fw-semibold">
+                            @book.Title
+                        </td>
+
+                        <td>
+                            @(book.Author?.Name ?? "Autor necunoscut")
+                        </td>
+
+                        <td>
+                            @if (ratingCount > 0)
+                            {
+                                <span class="text-success fw-bold">
+                                    @ratingCount
+                                </span>
+
+                                <span>
+                                    @(ratingCount == 1
+                                        ? "evaluare"
+                                        : "evaluări")
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">
+                                    0 – Neevaluată
+                                </span>
+                            }
+                        </td>
+
+                        <td>
+                            <a asp-controller="AdminBookRatings"
+                               asp-action="Details"
+                               asp-route-id="@book.BookId"
+                               class="btn btn-warning btn-sm">
+                                ⭐ Nota cărții
+                            </a>
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div id="bookRatingsEmpty"
+         class="alert alert-info d-none"
+         role="status">
+        Nu există cărți care să corespundă căutării.
+    </div>
+
+    <a asp-controller="Home"
+       asp-action="Index"
+       class="btn btn-outline-dark mt-3">
+        ← Înapoi la pagina principală
+    </a>
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const input = document.getElementById("bookRatingsSearch");
+
+        const count = document.getElementById("bookRatingsCount");
+
+        const empty = document.getElementById("bookRatingsEmpty");
+
+        const rows = Array.from(
+            document.querySelectorAll('[data-book-rating-row="true"]')
+        );
+
+        function normalize(text) {
+            return (text || "")
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLocaleLowerCase("ro-RO")
+                .trim();
+        }
+
+        function filterBooks() {
+
+            const query = normalize(input.value);
+
+            let visible = 0;
+
+            rows.forEach(function (row) {
+
+                const content = normalize(row.dataset.search);
+
+                const matches = !query || content.includes(query);
+
+                row.classList.toggle("d-none", !matches);
+
+                if (matches) {
+                    visible++;
+                }
+            });
+
+            count.textContent =
+                `${visible} din ${rows.length} cărți afișate.`;
+
+            empty.classList.toggle("d-none", visible > 0);
+        }
+
+        input.addEventListener("input", filterBooks);
+
+        filterBooks();
+    });
+</script>

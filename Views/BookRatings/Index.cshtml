@@ -1,0 +1,211 @@
+﻿@model IEnumerable<LibrarieOnline.Models.BookRating>
+
+@{
+    ViewData["Title"] = "Evaluarea cărților";
+    var requests = Model.ToList();
+}
+
+<style>
+    .rating-page {
+        background: #f8f6f3;
+        border-radius: 18px;
+        padding: 35px 20px;
+        margin-bottom: 30px;
+    }
+
+    .rating-card {
+        position: relative;
+        background: white;
+        border: 1px solid #e7e0da;
+        border-radius: 14px;
+        padding: 25px 15px;
+        height: 100%;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0,0,0,.06);
+        transition: transform .2s;
+    }
+
+        .rating-card:hover {
+            transform: translateY(-4px);
+        }
+
+    .rating-cover {
+        width: 100%;
+        height: 180px;
+        object-fit: contain;
+        margin: 15px 0;
+    }
+
+    .rating-dismiss {
+        position: absolute;
+        top: 10px;
+        right: 12px;
+        background: transparent;
+        border: none;
+        color: #777;
+        font-size: 1.4rem;
+        cursor: pointer;
+    }
+
+        .rating-dismiss:hover {
+            color: #dc3545;
+        }
+
+    .rating-stars {
+        display: flex;
+        flex-direction: row-reverse;
+        justify-content: center;
+        gap: 3px;
+    }
+
+    .rating-star {
+        border: none;
+        background: transparent;
+        color: #d9a416;
+        font-size: 2rem;
+        padding: 0 3px;
+        cursor: pointer;
+    }
+
+        .rating-star:hover,
+        .rating-star:hover ~ .rating-star {
+            color: #ffc107;
+        }
+
+            .rating-star:hover::before,
+            .rating-star:hover ~ .rating-star::before {
+                content: "★";
+            }
+
+        .rating-star::before {
+            content: "☆";
+        }
+
+        .rating-star:focus-visible {
+            outline: 2px solid #78513a;
+            border-radius: 5px;
+        }
+</style>
+
+<section class="rating-page">
+
+    <h1 class="text-center mb-3">
+        Evaluează cărțile cumpărate
+    </h1>
+
+    <p class="text-center text-muted mb-4">
+        Evaluările tale ne ajută să îți oferim
+        recomandări potrivite preferințelor tale.
+    </p>
+
+    @if (requests.Any())
+    {
+        <p class="text-center mb-4">
+            Solicitări de evaluare restante:
+            <strong>@requests.Count</strong>
+        </p>
+
+        <div class="row g-4">
+
+            @foreach (var request in requests)
+            {
+                var title = request.Book?.Title
+                    ?? "Carte necunoscută";
+
+                var imagePath =
+                    LibrarieOnline.Services.BookImageHelper
+                    .GetImagePath(title);
+
+                <div class="col-lg-4 col-md-6">
+
+                    <div class="rating-card">
+
+                        <form asp-controller="BookRatings"
+                              asp-action="Dismiss"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="id"
+                                   value="@request.BookRatingId" />
+
+                            <input type="hidden"
+                                   name="fromHome"
+                                   value="false" />
+
+                            <button type="submit"
+                                    class="rating-dismiss"
+                                    title="Elimină solicitarea"
+                                    aria-label="Elimină solicitarea">
+                                &times;
+                            </button>
+
+                        </form>
+
+                        <img src="@imagePath"
+                             class="rating-cover"
+                             alt="@title" />
+
+                        <p class="text-muted mb-2">
+                            Oferă o notă cărții
+                        </p>
+
+                        <h5 class="mb-3">@title</h5>
+
+                        <form asp-controller="BookRatings"
+                              asp-action="Rate"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="id"
+                                   value="@request.BookRatingId" />
+
+                            <input type="hidden"
+                                   name="fromHome"
+                                   value="false" />
+
+                            <div class="rating-stars">
+
+                                @for (int star = 5; star >= 1; star--)
+                                {
+                                    <button type="submit"
+                                            name="rating"
+                                            value="@star"
+                                            class="rating-star"
+                                            title="@star din 5 stele"
+                                            aria-label="@star din 5 stele">
+                                    </button>
+                                }
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                </div>
+            }
+
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-light text-center">
+            Nu ai solicitări de evaluare restante.
+        </div>
+    }
+
+    <div class="text-center mt-4">
+
+        <a asp-controller="Home"
+           asp-action="Index"
+           class="btn btn-outline-dark">
+            Înapoi la pagina principală
+        </a>
+
+    </div>
+
+</section>

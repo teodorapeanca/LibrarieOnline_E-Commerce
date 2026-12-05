@@ -1,30 +1,303 @@
-﻿@{
+﻿@model IEnumerable<LibrarieOnline.Models.Book>
+
+@{
     ViewData["Title"] = "Recomandările tale";
+
+    var books = Model.ToList();
+
+    bool hasPositiveRatings =
+        ViewBag.HasPositiveRatings == true;
+
+    string? error =
+        ViewBag.RecommendationError as string;
 }
 
-<div class="container mt-5 mb-5">
-    <div class="text-center">
+<style>
+    .recommendations-page {
+        background: #f8f6f3;
+        border-radius: 18px;
+        padding: 35px 25px;
+        margin-bottom: 30px;
+    }
 
-        <h1 class="mb-4">
+    .recommendations-title {
+        color: #3b2922;
+        font-weight: 700;
+    }
+
+    .recommendation-card {
+        background: white;
+        border: 1px solid #e7e0da;
+        border-radius: 15px;
+        padding: 20px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 4px 12px rgba(0,0,0,.06);
+        transition: transform .2s, box-shadow .2s;
+    }
+
+        .recommendation-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,.12);
+        }
+
+    .recommendation-cover {
+        width: 100%;
+        height: 260px;
+        object-fit: contain;
+        margin-bottom: 20px;
+    }
+
+    .recommendation-title {
+        color: #3b2922;
+        font-weight: 700;
+    }
+
+    .recommendation-author {
+        color: #78513a;
+        font-weight: 500;
+    }
+
+    .recommendation-description {
+        color: #555;
+        line-height: 1.6;
+        flex-grow: 1;
+    }
+
+    .recommendation-price {
+        color: #3b2922;
+        font-size: 1.3rem;
+        font-weight: 700;
+    }
+
+    .recommendation-info {
+        background: #fffaf0;
+        border: 1px solid #e8d7bf;
+        border-radius: 14px;
+        padding: 20px;
+        margin-bottom: 30px;
+        text-align: center;
+    }
+
+    .recommendation-empty {
+        background: white;
+        border: 1px solid #e7e0da;
+        border-radius: 14px;
+        padding: 35px 20px;
+        text-align: center;
+    }
+
+    .recommendation-btn {
+        background-color: #78513a;
+        color: white;
+        border: none;
+    }
+
+        .recommendation-btn:hover {
+            background-color: #513522;
+            color: white;
+        }
+</style>
+
+<section class="recommendations-page">
+
+    <div class="text-center mb-4">
+
+        <h1 class="recommendations-title mb-3">
             Recomandările noastre pentru tine
         </h1>
 
         <p class="lead">
-            Pregătim un sistem inteligent de recomandare
-            a cărților, adaptat preferințelor tale.
+            Descoperă cărți potrivite preferințelor tale literare.
         </p>
 
-        <p class="text-muted">
-            În curând, aici vei descoperi cărți recomandate
-            pe baza preferințelor și activității tale
-            în librăria online.
+    </div>
+
+    <div class="recommendation-info">
+
+        <h5>
+            🤖 Recomandări personalizate prin inteligență artificială
+        </h5>
+
+        <p class="mb-0">
+            Sistemul analizează conținutul cărților și evaluările
+            tale pentru a identifica titluri care ar putea
+            corespunde preferințelor tale.
         </p>
+
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(error))
+    {
+        <div class="alert alert-warning text-center">
+            @error
+        </div>
+
+        <div class="text-center mb-4">
+
+            <a asp-controller="Home"
+               asp-action="Recomandari"
+               class="btn recommendation-btn">
+
+                Încearcă din nou
+
+            </a>
+
+        </div>
+    }
+    else if (!hasPositiveRatings)
+    {
+        <div class="recommendation-empty">
+
+            <h4 class="mb-3">
+                Încă nu avem suficiente informații
+                despre preferințele tale
+            </h4>
+
+            <p>
+                Acordă cel puțin unei cărți cumpărate
+                o evaluare de 4 sau 5 stele pentru
+                a primi recomandări personalizate.
+            </p>
+
+            <a asp-controller="BookRatings"
+               asp-action="Index"
+               class="btn recommendation-btn mt-2">
+
+                Evaluează cărțile cumpărate
+
+            </a>
+
+        </div>
+    }
+    else if (!books.Any())
+    {
+        <div class="recommendation-empty">
+
+            <h4 class="mb-3">
+                Momentan nu avem recomandări potrivite
+            </h4>
+
+            <p>
+                Sistemul inteligent nu a identificat
+                în catalog cărți suficient de apropiate
+                de preferințele tale.
+            </p>
+
+            <p class="text-muted mb-0">
+                Recomandările se vor actualiza pe măsură
+                ce evaluezi alte cărți sau catalogul
+                librăriei se modifică.
+            </p>
+
+        </div>
+    }
+    else
+    {
+        <div class="text-center mb-4">
+
+            <p>
+                Cărți selectate pentru tine:
+                <strong>@books.Count</strong>
+            </p>
+
+        </div>
+
+        <div class="row g-4 justify-content-center">
+
+            @foreach (var book in books)
+            {
+                var imagePath =
+                    LibrarieOnline.Services.BookImageHelper
+                    .GetImagePath(book.Title);
+
+                var description = book.Description ?? "";
+
+                if (description.Length > 250)
+                {
+                    description = description.Substring(0, 250)
+                        + "...";
+                }
+
+                <div class="col-lg-4 col-md-6">
+
+                    <div class="recommendation-card">
+
+                        <img src="@imagePath"
+                             alt="@book.Title"
+                             class="recommendation-cover" />
+
+                        <h4 class="recommendation-title">
+                            @book.Title
+                        </h4>
+
+                        <p class="recommendation-author">
+                            @(book.Author?.Name ?? "Autor necunoscut")
+                        </p>
+
+                        <p class="text-muted">
+
+                            @(book.Category?.Name ?? "Categorie necunoscută")
+
+                        </p>
+
+                        <p class="recommendation-description">
+                            @description
+                        </p>
+
+                        <p class="recommendation-price">
+                            @book.Price.ToString("0.00") lei
+                        </p>
+
+                        @if (book.Stock > 0)
+                        {
+                            <p class="text-success fw-semibold">
+                                Disponibilă în stoc
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="text-warning fw-semibold">
+                                Disponibilă pentru precomandă
+                            </p>
+                        }
+
+                        <a asp-controller="Catalog"
+                           asp-action="Detalii"
+                           asp-route-id="@book.BookId"
+                           class="btn recommendation-btn w-100">
+
+                            Vezi detalii
+
+                        </a>
+
+                    </div>
+
+                </div>
+            }
+
+        </div>
+    }
+
+    <div class="text-center mt-5">
 
         <a asp-controller="Catalog"
            asp-action="Index"
-           class="btn btn-primary mt-3">
+           class="btn btn-outline-dark m-2">
+
             Explorează catalogul
+
+        </a>
+
+        <a asp-controller="Home"
+           asp-action="Index"
+           class="btn btn-outline-dark m-2">
+
+            Înapoi la pagina principală
+
         </a>
 
     </div>
-</div>
+
+</section>

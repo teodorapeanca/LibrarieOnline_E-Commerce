@@ -3,6 +3,9 @@
 @{
     ViewData["Title"] = "Acasă";
     var books = Model?.ToList() ?? new List<LibrarieOnline.Models.Book>();
+    var ratingRequests = ViewBag.RatingRequests as List<LibrarieOnline.Models.BookRating>
+        ?? new List<LibrarieOnline.Models.BookRating>();
+    int totalRatingRequests = ViewBag.TotalRatingRequests is int total ? total : 0;
 }
 
 <style>
@@ -465,6 +468,30 @@
             transition: none;
         }
     }
+
+    .home-rating-stars {
+        display: flex;
+        justify-content: center;
+        gap: 2px;
+        flex-wrap: wrap;
+    }
+
+        .home-rating-stars button {
+            background: transparent;
+            border: 0;
+            color: #966500;
+            font-size: 2rem;
+            line-height: 1.2;
+            padding: 2px;
+            cursor: pointer;
+        }
+
+            .home-rating-stars button:hover,
+            .home-rating-stars button:focus-visible {
+                color: #593900;
+                background: #ffe4a3;
+                border-radius: 4px;
+            }
 </style>
 
 <section class="book-home">
@@ -568,44 +595,116 @@
 </section>
 
 <section class="mb-5">
-    <h2 class="home-section-title">
-        Explorează universul cărților
-    </h2>
-
-    <div class="row g-4">
-        <div class="col-md-4">
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="home-category-card">
+                    <h2 class="home-section-title">Preferințele cititorilor</h2>
+                    <p>Consultă evaluările și profilurile utilizatorilor.</p>
+                    <a asp-controller="AdminPreferences" asp-action="Index"
+                       class="btn btn-warning">Vezi preferințele userilor</a>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="home-category-card">
+                    <h2 class="home-section-title">Evaluările cărților</h2>
+                    <p>Consultă notele și statisticile de popularitate ale cărților.</p>
+                    <a asp-controller="AdminBookRatings" asp-action="Index"
+                       class="btn btn-warning">Vezi evaluările cărților</a>
+                </div>
+            </div>
+        </div>
+    }
+    else if (User.IsInRole("User"))
+    {
+        <h2 class="home-section-title">Ce părere ai despre cărțile cumpărate?</h2>
+        @if (ratingRequests.Any())
+        {
+            <div class="row g-4 justify-content-center">
+                @foreach (var request in ratingRequests.Take(3))
+                {
+                    <div class="col-md-4">
+                        <div class="home-category-card position-relative">
+                            <form asp-controller="BookRatings" asp-action="Dismiss" method="post"
+                                  class="position-absolute top-0 end-0 m-2">
+                                <input type="hidden" name="id" value="@request.BookRatingId" />
+                                <input type="hidden" name="fromHome" value="true" />
+                                <button type="submit" class="btn-close" aria-label="Elimină solicitarea"></button>
+                            </form>
+                            <p class="mb-2">Oferă o notă cărții</p>
+                            <h4>@(request.Book?.Title ?? "Carte")</h4>
+                            <form asp-controller="BookRatings" asp-action="Rate" method="post"
+                                  class="home-rating-stars" aria-label="Evaluare carte">
+                                <input type="hidden" name="id" value="@request.BookRatingId" />
+                                <input type="hidden" name="fromHome" value="true" />
+                                @for (int star = 1; star <= 5; star++)
+                                {
+                                    <button type="submit" name="rating" value="@star"
+                                            aria-label="@star din 5 stele" title="@star din 5 stele">
+                                        ☆
+                                    </button>
+                                }
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="text-center mt-4">
+                <a asp-controller="BookRatings" asp-action="Index" class="btn btn-outline-dark">
+                    Vezi tot (@totalRatingRequests)
+                </a>
+            </div>
+        }
+        else
+        {
             <div class="home-category-card">
-                <div style="font-size:2.5rem;">📖</div>
-                <h4>Literatură</h4>
-                <p>
-                    Romane clasice, povești memorabile
-                    și opere ale marilor scriitori.
-                </p>
+                <p class="mb-0">Nu ai solicitări de evaluare restante.</p>
+            </div>
+        }
+    }
+    else
+    {
+        <h2 class="home-section-title">
+            Explorează universul cărților
+        </h2>
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="home-category-card">
+                    <div style="font-size:2.5rem;">📖</div>
+                    <h4>Literatură</h4>
+                    <p>
+                        Romane clasice, povești memorabile
+                        și opere ale marilor scriitori.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="home-category-card">
+                    <div style="font-size:2.5rem;">🧠</div>
+                    <h4>Filosofie</h4>
+                    <p>
+                        Idei, reflecții și cărți care
+                        te invită să privești lumea diferit.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="home-category-card">
+                    <div style="font-size:2.5rem;">🌍</div>
+                    <h4>Istorie și cultură</h4>
+                    <p>
+                        Descoperă epoci, civilizații
+                        și perspective asupra trecutului.
+                    </p>
+                </div>
             </div>
         </div>
 
-        <div class="col-md-4">
-            <div class="home-category-card">
-                <div style="font-size:2.5rem;">🧠</div>
-                <h4>Filosofie</h4>
-                <p>
-                    Idei, reflecții și cărți care
-                    te invită să privești lumea diferit.
-                </p>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="home-category-card">
-                <div style="font-size:2.5rem;">🌍</div>
-                <h4>Istorie și cultură</h4>
-                <p>
-                    Descoperă epoci, civilizații
-                    și perspective asupra trecutului.
-                </p>
-            </div>
-        </div>
-    </div>
+    }
 
     <div class="text-center mt-4">
         @if (User.IsInRole("Admin"))
@@ -672,7 +771,7 @@
         document.addEventListener("DOMContentLoaded", function () {
 
             const books = [
-                                                        @foreach (var book in books)
+                                                                        @foreach (var book in books)
                 {
                     var imagePath =
                     LibrarieOnline.Services.BookImageHelper
@@ -690,10 +789,10 @@
                             stock: @book.Stock,
                             cart: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("AddToCart", "Cos", new { id = book.BookId }))),
                             favorite: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Add", "Favorites", new { id = book.BookId })))
-                                                                                                    },
+                                                                                                                                    },
                     </text>
-                                                        }
-                                                    ];
+                                                                        }
+                                                                    ];
 
             let currentIndex = 0;
             let animating = false;

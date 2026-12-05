@@ -20,15 +20,18 @@ namespace LibrarieOnline.Controllers
         private readonly IBookService _bookService;
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly BookRatingService _bookRatingService;
 
         public CosController(
             IBookService bookService,
             ApplicationDbContext context,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            BookRatingService bookRatingService)
         {
             _bookService = bookService;
             _context = context;
             _userManager = userManager;
+            _bookRatingService = bookRatingService;
         }
 
         private string GetUserId()
@@ -387,6 +390,16 @@ namespace LibrarieOnline.Controllers
             order.PaymentStatus = model.PaymentMethod == "Card"
                 ? "Simulată"
                 : "La livrare";
+
+            // Solicitari de evaluare pentru cartile acoperite din stoc.
+            foreach (var item in order.OrderItems)
+            {
+                if (item.Quantity > item.PendingQuantity)
+                {
+                    await _bookRatingService.CreateRatingRequestAsync(
+                        userId, item.BookId);
+                }
+            }
 
             _context.Orders.Add(order);
             _context.CartItems.RemoveRange(cartItems);

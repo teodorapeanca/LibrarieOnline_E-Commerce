@@ -1,0 +1,284 @@
+﻿@model IEnumerable<LibrarieOnline.Models.BookRating>
+
+@{
+    ViewData["Title"] = "Profilul utilizatorului";
+
+    var selectedUser =
+        ViewBag.SelectedUser as LibrarieOnline.Models.ApplicationUser;
+
+    var ratings = Model.ToList();
+
+    string? aiProfile = ViewBag.AiProfile as string;
+    string? aiProfileError = ViewBag.AiProfileError as string;
+}
+
+<style>
+    .profile-page {
+        background: #f8f6f3;
+        border-radius: 18px;
+        padding: 35px 25px;
+        margin-bottom: 30px;
+    }
+
+    .profile-header {
+        text-align: center;
+        margin-bottom: 30px;
+        color: #3b2922;
+    }
+
+    .profile-summary {
+        background: white;
+        border: 1px solid #e7e0da;
+        border-radius: 14px;
+        padding: 25px;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 12px rgba(0,0,0,.05);
+    }
+
+    .profile-ai {
+        background: #fffaf0;
+        border: 1px solid #e8d7bf;
+        border-radius: 14px;
+        padding: 25px;
+        margin-bottom: 30px;
+    }
+
+    .profile-ai-text {
+        white-space: pre-wrap;
+        line-height: 1.8;
+        color: #493023;
+        font-size: 1rem;
+        overflow-wrap: anywhere;
+    }
+
+    .profile-ai-model {
+        font-size: .85rem;
+        color: #86664d;
+        margin-top: 15px;
+        padding-top: 12px;
+        border-top: 1px solid #e8d7bf;
+    }
+
+    .profile-book-cover {
+        width: 65px;
+        height: 95px;
+        object-fit: contain;
+    }
+
+    .profile-table {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0,0,0,.05);
+    }
+
+        .profile-table th,
+        .profile-table td {
+            padding: 15px;
+            vertical-align: middle;
+        }
+
+        .profile-table thead {
+            background: #78513a;
+            color: white;
+        }
+
+    .profile-stars {
+        color: #d9a416;
+        font-size: 1.4rem;
+        white-space: nowrap;
+    }
+
+    .profile-empty-stars {
+        color: #c9c9c9;
+    }
+</style>
+
+<section class="profile-page">
+
+    <div class="profile-header">
+
+        <h1>Profilul utilizatorului</h1>
+
+        <p class="text-muted">
+            @(selectedUser?.Email ?? selectedUser?.UserName)
+        </p>
+
+    </div>
+
+    <div class="profile-summary">
+
+        <h4>Informații despre utilizator</h4>
+
+        <p>
+            <strong>Email:</strong>
+            @selectedUser?.Email
+        </p>
+
+        <p>
+            <strong>Nume de utilizator:</strong>
+            @selectedUser?.UserName
+        </p>
+
+        <p class="mb-0">
+            <strong>Număr de cărți evaluate:</strong>
+            @ratings.Count
+        </p>
+
+    </div>
+
+    <div class="profile-ai">
+
+        <h4 class="mb-3">
+            🤖 Profilul inteligent al preferințelor
+        </h4>
+
+        @if (ratings.Count == 0)
+        {
+            <p class="text-muted mb-0">
+                Utilizatorul nu a evaluat încă nicio carte.
+                Nu există suficiente informații pentru
+                construirea unui profil al preferințelor.
+            </p>
+        }
+        else if (!string.IsNullOrWhiteSpace(aiProfileError))
+        {
+            <div class="alert alert-warning mb-0">
+                @aiProfileError
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(aiProfile))
+        {
+            <div class="profile-ai-text">@aiProfile</div>
+
+            <div class="profile-ai-model">
+                Analiză generată cu Gemma 3:4b,
+                pe baza evaluărilor disponibile.
+                Modelul AI rulează local.
+            </div>
+        }
+        else
+        {
+            <p class="text-muted mb-0">
+                Profilul inteligent nu este disponibil momentan.
+            </p>
+        }
+
+    </div>
+
+    <h3 class="mb-4">
+        Cărțile evaluate de utilizator
+    </h3>
+
+    @if (ratings.Any())
+    {
+        <div class="table-responsive profile-table">
+
+            <table class="table table-hover mb-0">
+
+                <thead>
+                    <tr>
+                        <th>Copertă</th>
+                        <th>Titlu</th>
+                        <th>Autor</th>
+                        <th>Categorie</th>
+                        <th>Evaluare</th>
+                        <th>Data evaluării</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var rating in ratings)
+                    {
+                        var title = rating.Book?.Title
+                            ?? "Carte necunoscută";
+
+                        var imagePath =
+                            LibrarieOnline.Services.BookImageHelper
+                            .GetImagePath(title);
+
+                        var score = rating.Rating ?? 0;
+
+                        <tr>
+
+                            <td>
+                                <img src="@imagePath"
+                                     class="profile-book-cover"
+                                     alt="@title" />
+                            </td>
+
+                            <td>
+                                <strong>@title</strong>
+                            </td>
+
+                            <td>
+                                @(rating.Book?.Author?.Name
+                                    ?? "Necunoscut")
+                            </td>
+
+                            <td>
+                                @(rating.Book?.Category?.Name
+                                    ?? "Necunoscută")
+                            </td>
+
+                            <td>
+
+                                <div class="profile-stars">
+
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        if (i <= score)
+                                        {
+                                            <span>★</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="profile-empty-stars">
+                                                ☆
+                                            </span>
+                                        }
+                                    }
+
+                                </div>
+
+                                <strong>@score / 5</strong>
+
+                            </td>
+
+                            <td>
+                                @(rating.RatedAt?
+                                    .ToLocalTime()
+                                    .ToString("dd.MM.yyyy HH:mm")
+                                    ?? "—")
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-light text-center">
+            Acest utilizator nu a evaluat încă nicio carte.
+        </div>
+    }
+
+    <div class="text-center mt-4">
+
+        <a asp-controller="AdminPreferences"
+           asp-action="Index"
+           class="btn btn-outline-dark">
+
+            Înapoi la lista utilizatorilor
+
+        </a>
+
+    </div>
+
+</section>

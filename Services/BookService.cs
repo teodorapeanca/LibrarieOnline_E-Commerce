@@ -12,15 +12,18 @@ namespace LibrarieOnline.Services
         private readonly IBookRepository _bookRepository;
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly BookRatingService _bookRatingService;
 
         public BookService(
             IBookRepository bookRepository,
             ApplicationDbContext context,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            BookRatingService bookRatingService)
         {
             _bookRepository = bookRepository;
             _context = context;
             _userManager = userManager;
+            _bookRatingService = bookRatingService;
         }
 
         public async Task<List<Book>> GetAllBooks() =>
@@ -174,6 +177,19 @@ namespace LibrarieOnline.Services
 
                 item.PendingQuantity -= allocated;
                 availableQuantity -= allocated;
+
+                // Generam solicitarea de evaluare atunci
+                // cand cel putin un exemplar este acoperit.
+                if (allocated > 0 &&
+                    item.Quantity > item.PendingQuantity &&
+                    item.Order != null &&
+                    !string.IsNullOrWhiteSpace(item.Order.UserId))
+                {
+                    await _bookRatingService
+                        .CreateRatingRequestAsync(
+                            item.Order.UserId,
+                            book.BookId);
+                }
 
                 if (item.PendingQuantity == 0)
                 {

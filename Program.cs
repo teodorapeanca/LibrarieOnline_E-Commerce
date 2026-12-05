@@ -41,6 +41,15 @@ builder.Services.AddScoped<IPublisherService, PublisherService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
+// Serviciul pentru evaluarile cartilor.
+builder.Services.AddScoped<BookRatingService>();
+
+// Serviciul pentru calcularea popularitatii cartilor.
+builder.Services.AddScoped<BookPopularityService>();
+
+// Serviciul pentru recomandari personalizate.
+builder.Services.AddScoped<PersonalizedRecommendationService>();
+
 // Pornirea automata a serverului Python AI.
 builder.Services.AddHostedService<PythonAIHostedService>();
 
@@ -75,6 +84,7 @@ builder.Services.AddSession(options =>
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
 });
+
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 

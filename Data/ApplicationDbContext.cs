@@ -1,5 +1,4 @@
-﻿
-using LibrarieOnline.Models;
+﻿using LibrarieOnline.Models;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,9 +32,11 @@ namespace LibrarieOnline.Data
 
         public DbSet<Notification> Notifications { get; set; }
 
-
         // Istoricul autentificarilor utilizatorilor.
         public DbSet<LoginHistory> LoginHistories { get; set; }
+
+        // Evaluarile cartilor si solicitarile de evaluare.
+        public DbSet<BookRating> BookRatings { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -49,6 +50,26 @@ namespace LibrarieOnline.Data
             modelBuilder.Entity<OrderItem>()
                 .Property(o => o.UnitPrice)
                 .HasColumnType("decimal(18,2)");
+
+            // O singura evaluare sau solicitare pentru
+            // fiecare pereche utilizator-carte.
+            modelBuilder.Entity<BookRating>()
+                .HasIndex(r => new { r.UserId, r.BookId })
+                .IsUnique();
+
+            // Relatia dintre evaluare si utilizator.
+            modelBuilder.Entity<BookRating>()
+                .HasOne(r => r.User)
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Relatia dintre evaluare si carte.
+            modelBuilder.Entity<BookRating>()
+                .HasOne(r => r.Book)
+                .WithMany()
+                .HasForeignKey(r => r.BookId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

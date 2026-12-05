@@ -352,3 +352,151 @@ def perform_search(request, query):
         "results": selected_results,
         "topScores": top_scores
     }
+
+# ============================================================
+# SISTEM DE RECOMANDARE PERSONALIZATA - E5
+# ============================================================
+
+MAX_RECOMMENDATIONS = 3
+
+# Praguri initiale, care vor fi calibrate prin testare.
+MIN_RECOMMENDATION_SIMILARITY = 0.85
+MIN_RECOMMENDATION_SCORE = 0.01
+
+RATING_WEIGHTS = {
+    5: 2.0,
+    4: 1.0,
+    3: 0.0,
+    2: -1.0,
+    1: -2.0
+}
+
+
+class RecommendationRequest(BaseModel):
+    books: list[dict]
+    ratings: dict[int, int]
+
+
+@app.post("/recommend")
+def personalized_recommendations(
+    request: RecommendationRequest
+):
+
+    if not request.books or not request.ratings:
+        return {"results": []}
+
+    with search_lock:
+        return perform_recommendations(request)
+
+
+def perform_recommendations(request):
+
+    start_time = time.perf_counter()
+
+    # Eliminam eventualele duplicate din catalog.
+    books_by_id = {
+        book["bookId"]: book
+        for book in request.books
+        if book.get("bookId") is not None
+    }
+
+    books = list(books_by_id.values())
+
+    # Pastram numai evaluarile valide.
+    ratings = {
+        book_id: rating
+        for book_id, rating in request.ratings.items()
+        if book_id in books_by_id
+        and rating in RATING_WEIGHTS
+    }
+
+    positive_ratings = {
+        book_id: rating
+        for book_id, rating in ratings.items()
+        if rating >= 4
+    }
+
+    negative_ratings = {
+        book_id: rating
+        for book_id, rating in ratings.items()
+        if rating <= 2
+    }
+
+    # Recomandarile incep dupa prima nota de 4 sau 5.
+    if not positive_ratings:
+        return {"results": []}
+
+    # Reutilizam vectorii E5 din cache.
+    book_texts = [
+        build_book_text(book)
+        for book in books
+    ]
+
+    embeddings = get_book_embeddings(
+        books,
+        book_texts
+    )
+
+    embeddings_by_id = {
+        book["bookId"]: embedding
+        for book, embedding in zip(
+            books, embeddings
+        )
+    }
+
+    # Scorul combina cea mai apropiata preferinta pozitiva
+    # cu penalizarea pentru asemanarea cu preferintele negative.
+    diagnostics = []
+    results = []
+
+    for book in books:
+        book_id = book["bookId"]
+        if book_id in request.ratings:
+            continue
+
+        candidate = embeddings_by_id[book_id]
+        positive_pairs = [
+            (float(np.dot(candidate, embeddings_by_id[rated_id])), rating)
+            for rated_id, rating in positive_ratings.items()
+        ]
+        max_similarity = max(sim for sim, _ in positive_pairs)
+        positive_score = max(
+            max(0.0, sim - MIN_RECOMMENDATION_SIMILARITY)
+            * RATING_WEIGHTS[rating] / 2.0
+            for sim, rating in positive_pairs
+        )
+        negative_score = max((
+            max(0.0, float(np.dot(candidate, embeddings_by_id[rated_id]))
+                - MIN_RECOMMENDATION_SIMILARITY)
+            * abs(RATING_WEIGHTS[rating]) / 2.0
+            for rated_id, rating in negative_ratings.items()
+        ), default=0.0)
+        final_score = positive_score - negative_score
+        eligible = (max_similarity >= MIN_RECOMMENDATION_SIMILARITY
+                    and final_score >= MIN_RECOMMENDATION_SCORE)
+        result = {"bookId": book_id, "score": float(final_score),
+                  "semanticScore": float(max_similarity)}
+        diagnostics.append((result, positive_score, negative_score, eligible))
+        if eligible:
+            results.append(result)
+
+    results.sort(key=lambda item: (-item["score"], item["bookId"]))
+    selected_results = results[:MAX_RECOMMENDATIONS]
+    selected_ids = {r["bookId"] for r in selected_results}
+    diagnostics.sort(key=lambda item: -item[0]["score"])
+    print("========== RECOMANDARI PERSONALIZATE E5 ==========", flush=True)
+    print(f"Evaluari pozitive: {len(positive_ratings)} | Negative: {len(negative_ratings)}", flush=True)
+    print(f"Prag similaritate: {MIN_RECOMMENDATION_SIMILARITY} | Prag scor: {MIN_RECOMMENDATION_SCORE}", flush=True)
+    print(f"Candidati: {len(diagnostics)} | Eligibili: {len(results)}", flush=True)
+    for result, positive, negative, eligible in diagnostics[:15]:
+        title = books_by_id[result["bookId"]].get("title", "")
+        status = ("RECOMANDATA" if result["bookId"] in selected_ids else
+                  "ELIGIBILA" if eligible else "ELIMINATA")
+        print(f"{title} | E5={result['semanticScore']:.6f} | Pozitiv={positive:.6f} | Negativ={negative:.6f} | Final={result['score']:.6f} | {status}", flush=True)
+    print(f"Carti recomandate: {len(selected_results)}", flush=True)
+    print(f"Timp total: {time.perf_counter() - start_time:.2f} secunde", flush=True)
+    print("==================================================", flush=True)
+
+    return {
+        "results": selected_results
+    }

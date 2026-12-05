@@ -1,0 +1,161 @@
+﻿@model IEnumerable<LibrarieOnline.Models.ApplicationUser>
+
+@{
+    ViewData["Title"] = "Preferințele utilizatorilor";
+
+    var users = Model.ToList();
+
+    var ratingCounts =
+        ViewBag.RatingCounts as Dictionary<string, int>
+        ?? new Dictionary<string, int>();
+}
+
+<style>
+    .preferences-page {
+        background: #f8f6f3;
+        border-radius: 18px;
+        padding: 35px 25px;
+        margin-bottom: 30px;
+    }
+
+    .preferences-table {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0,0,0,.06);
+    }
+
+        .preferences-table thead {
+            background: #78513a;
+            color: white;
+        }
+
+        .preferences-table th,
+        .preferences-table td {
+            padding: 16px;
+            vertical-align: middle;
+        }
+
+    .preferences-title {
+        color: #3b2922;
+        font-weight: 700;
+    }
+
+    .preferences-count {
+        display: inline-block;
+        min-width: 35px;
+        padding: 5px 12px;
+        border-radius: 15px;
+        background: #f0e5d7;
+        color: #513522;
+        font-weight: 600;
+    }
+</style>
+
+<section class="preferences-page">
+
+    <h1 class="preferences-title text-center mb-3">
+        Preferințele utilizatorilor
+    </h1>
+
+    <p class="text-center text-muted mb-4">
+        Consultă evaluările și profilurile individuale
+        ale cititorilor.
+    </p>
+
+    <p class="mb-4">
+        Număr total de utilizatori:
+        <strong>@users.Count</strong>
+    </p>
+
+    @if (users.Any())
+    {
+        <div class="table-responsive preferences-table">
+
+            <table class="table table-hover mb-0">
+
+                <thead>
+                    <tr>
+                        <th>Nr.</th>
+                        <th>Utilizator</th>
+                        <th class="text-center">
+                            Cărți evaluate
+                        </th>
+                        <th class="text-center">
+                            Profilul utilizatorului
+                        </th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @for (int i = 0; i < users.Count; i++)
+                    {
+                        var user = users[i];
+
+                        var count = ratingCounts.TryGetValue(
+                            user.Id, out var value)
+                            ? value
+                            : 0;
+
+                        <tr>
+
+                            <td>@(i + 1)</td>
+
+                            <td>
+                                <strong>
+                                    @(user.Email ?? user.UserName)
+                                </strong>
+                            </td>
+
+                            <td class="text-center">
+
+                                <span class="preferences-count">
+                                    @count
+                                </span>
+
+                            </td>
+
+                            <td class="text-center">
+
+                                <a asp-controller="AdminPreferences"
+                                   asp-action="Details"
+                                   asp-route-id="@user.Id"
+                                   class="btn btn-warning">
+
+                                    Vezi profilul
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-light text-center">
+            Nu există utilizatori înregistrați
+            cu rolul User.
+        </div>
+    }
+
+    <div class="text-center mt-4">
+
+        <a asp-controller="Home"
+           asp-action="Index"
+           class="btn btn-outline-dark">
+
+            Înapoi la pagina principală
+
+        </a>
+
+    </div>
+
+</section>
