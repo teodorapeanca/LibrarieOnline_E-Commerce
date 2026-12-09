@@ -38,6 +38,9 @@ namespace LibrarieOnline.Data
         // Evaluarile cartilor si solicitarile de evaluare.
         public DbSet<BookRating> BookRatings { get; set; }
 
+        // Reducerile configurate de administrator.
+        public DbSet<Discount> Discounts { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -70,6 +73,16 @@ namespace LibrarieOnline.Data
                 .WithMany()
                 .HasForeignKey(r => r.BookId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // Configurarea procentului reducerii.
+            modelBuilder.Entity<Discount>()
+                .Property(d => d.Percentage)
+                .HasColumnType("decimal(5,2)");
+
+            // Configurarea valorii minime a comenzii.
+            modelBuilder.Entity<Discount>()
+                .Property(d => d.MinimumOrderAmount)
+                .HasColumnType("decimal(18,2)");
         }
     }
 }

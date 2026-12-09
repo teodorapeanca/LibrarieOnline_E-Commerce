@@ -1,5 +1,4 @@
-﻿
-@model IEnumerable<LibrarieOnline.Models.Category>
+﻿@model IEnumerable<LibrarieOnline.Models.Category>
 
 @{
     ViewData["Title"] = "Categorii";
@@ -15,9 +14,22 @@
             Adaugă categorie
         </a>
     </p>
+
+    <div class="mb-3">
+        <label for="categorySearch" class="form-label">
+            Textul căutat
+        </label>
+
+        <input type="text"
+               id="categorySearch"
+               class="form-control"
+               placeholder="Scrie ce dorești să găsești..."
+               autocomplete="off" />
+    </div>
 }
 
-<table class="table table-bordered table-hover bg-white">
+<table class="table table-bordered table-hover bg-white"
+       id="categoriesTable">
     <thead>
         <tr>
             <th>Nume categorie</th>
@@ -64,3 +76,41 @@
         }
     </tbody>
 </table>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const searchInput = document.getElementById("categorySearch");
+
+        if (!searchInput) {
+            return;
+        }
+
+        const rows = document.querySelectorAll(
+            "#categoriesTable tbody tr"
+        );
+
+        function normalizeText(text) {
+            return text
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .trim();
+        }
+
+        searchInput.addEventListener("input", function () {
+
+            const searchText = normalizeText(searchInput.value);
+
+            rows.forEach(function (row) {
+
+                const categoryName = normalizeText(
+                    row.cells[0].textContent
+                );
+
+                row.style.display =
+                    categoryName.includes(searchText) ? "" : "none";
+            });
+        });
+    });
+</script>

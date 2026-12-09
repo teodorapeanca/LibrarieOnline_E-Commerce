@@ -1,5 +1,4 @@
-﻿
-@model IEnumerable<LibrarieOnline.Models.Author>
+﻿@model IEnumerable<LibrarieOnline.Models.Author>
 
 @{
     ViewData["Title"] = "Autori";
@@ -15,9 +14,22 @@
             Adaugă autor
         </a>
     </p>
+
+    <div class="mb-3">
+        <label for="authorSearch" class="form-label">
+            Textul căutat
+        </label>
+
+        <input type="text"
+               id="authorSearch"
+               class="form-control"
+               placeholder="Scrie ce dorești să găsești..."
+               autocomplete="off" />
+    </div>
 }
 
-<table class="table table-bordered table-hover bg-white">
+<table class="table table-bordered table-hover bg-white"
+       id="authorsTable">
     <thead>
         <tr>
             <th>Nume autor</th>
@@ -65,3 +77,41 @@
         }
     </tbody>
 </table>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const searchInput = document.getElementById("authorSearch");
+
+        if (!searchInput) {
+            return;
+        }
+
+        const rows = document.querySelectorAll(
+            "#authorsTable tbody tr"
+        );
+
+        function normalizeText(text) {
+            return text
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .trim();
+        }
+
+        searchInput.addEventListener("input", function () {
+
+            const searchText = normalizeText(searchInput.value);
+
+            rows.forEach(function (row) {
+
+                const authorName = normalizeText(
+                    row.cells[0].textContent
+                );
+
+                row.style.display =
+                    authorName.includes(searchText) ? "" : "none";
+            });
+        });
+    });
+</script>

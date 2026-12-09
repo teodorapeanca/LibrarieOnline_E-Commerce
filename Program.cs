@@ -1,4 +1,3 @@
-
 using LibrarieOnline.Data;
 using LibrarieOnline.Repositories;
 using LibrarieOnline.Services;
@@ -49,6 +48,9 @@ builder.Services.AddScoped<BookPopularityService>();
 
 // Serviciul pentru recomandari personalizate.
 builder.Services.AddScoped<PersonalizedRecommendationService>();
+
+// Serviciul pentru gestionarea si calcularea reducerilor.
+builder.Services.AddScoped<DiscountService>();
 
 // Pornirea automata a serverului Python AI.
 builder.Services.AddHostedService<PythonAIHostedService>();

@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
@@ -21,17 +20,20 @@ namespace LibrarieOnline.Controllers
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly BookRatingService _bookRatingService;
+        private readonly DiscountService _discountService;
 
         public CosController(
             IBookService bookService,
             ApplicationDbContext context,
             UserManager<ApplicationUser> userManager,
-            BookRatingService bookRatingService)
+            BookRatingService bookRatingService,
+            DiscountService discountService)
         {
             _bookService = bookService;
             _context = context;
             _userManager = userManager;
             _bookRatingService = bookRatingService;
+            _discountService = discountService;
         }
 
         private string GetUserId()
@@ -171,20 +173,22 @@ namespace LibrarieOnline.Controllers
                 subtotal += book.Price * item.Quantity;
             }
 
-            var model = new CheckoutViewModel
-            {
-                SubtotalAmount = subtotal,
-                DiscountAmount = 0,
-                TotalAmount = subtotal
-            };
+            var model = new CheckoutViewModel();
+
+            var customer = await _userManager.FindByIdAsync(userId);
+
+            await PopulateDiscountsAsync(
+                model,
+                subtotal,
+                cartItems.Sum(c => c.Quantity),
+                customer?.Email);
 
             return View(model);
         }
-
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> FinalizeazaComanda(
-            CheckoutViewModel model)
+    CheckoutViewModel model)
         {
             model.DeliveryMethod = model.DeliveryMethod?.Trim() ?? "";
             model.DeliveryAddress = model.DeliveryAddress?.Trim() ?? "";
@@ -212,17 +216,6 @@ namespace LibrarieOnline.Controllers
                 ModelState.AddModelError(
                     nameof(model.DeliveryAddress),
                     "Introdu adresa de livrare sau locația easybox-ului.");
-            }
-
-            if (!string.IsNullOrWhiteSpace(model.PromoCode) &&
-                !string.Equals(
-                    model.PromoCode,
-                    "LIBRARIE10",
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                ModelState.AddModelError(
-                    nameof(model.PromoCode),
-                    "Codul promoțional introdus nu este valid.");
             }
 
             if (!ModelState.IsValid)
@@ -264,6 +257,44 @@ namespace LibrarieOnline.Controllers
 
             var customerName =
                 customer?.Email ?? "Utilizator necunoscut";
+
+            // Verificam reducerile inainte de orice modificare a stocului.
+            decimal subtotal = 0;
+
+            foreach (var cartItem in cartItems)
+            {
+                var book = await _context.Books.FindAsync(cartItem.BookId);
+
+                if (book == null || cartItem.Quantity <= 0)
+                {
+                    TempData["Message"] =
+                        "Coșul conține produse indisponibile.";
+
+                    return RedirectToAction(nameof(Index));
+                }
+
+                subtotal += book.Price * cartItem.Quantity;
+            }
+
+            await PopulateDiscountsAsync(
+                model,
+                subtotal,
+                cartItems.Sum(c => c.Quantity),
+                customer?.Email);
+
+            if (!string.IsNullOrWhiteSpace(model.PromoCode) &&
+                !model.AvailableOffers.Any(o =>
+                    o.MeetsCartConditions &&
+                    o.PromoCodes.Contains(
+                        model.PromoCode,
+                        StringComparer.OrdinalIgnoreCase)))
+            {
+                ModelState.AddModelError(
+                    nameof(model.PromoCode),
+                    "Codul promoțional nu este valid pentru această comandă.");
+
+                return View("Checkout", model);
+            }
 
             foreach (var cartItem in cartItems)
             {
@@ -309,7 +340,6 @@ namespace LibrarieOnline.Controllers
                     foreach (var notification in previousAlerts)
                         notification.IsResolved = true;
                 }
-
                 // TIP 1: Alarma de stoc, exclusiv la zero.
                 if (oldStock > 0 && book.Stock == 0)
                 {
@@ -354,38 +384,17 @@ namespace LibrarieOnline.Controllers
                 }
             }
 
-            decimal subtotal = order.OrderItems.Sum(
-                item => item.Quantity * item.UnitPrice);
+            // Salvam reducerea calculata de serviciul de reduceri.
+            var appliedOffer = model.AvailableOffers.FirstOrDefault(
+                o => o.DiscountId == model.AppliedDiscountId);
 
-            decimal discount = 0;
+            order.PromoCode = appliedOffer?.RequiresPromoCode == true
+                ? model.PromoCode?.ToUpperInvariant()
+                : null;
 
-            if (!string.IsNullOrWhiteSpace(model.PromoCode))
-            {
-                if (subtotal <= 100)
-                {
-                    ModelState.AddModelError(
-                        nameof(model.PromoCode),
-                        "Codul LIBRARIE10 poate fi folosit doar " +
-                        "pentru comenzi de peste 100 RON.");
-
-                    model.SubtotalAmount = subtotal;
-                    model.DiscountAmount = 0;
-                    model.TotalAmount = subtotal;
-
-                    return View("Checkout", model);
-                }
-
-                discount = Math.Round(
-                    subtotal * 0.10m,
-                    2,
-                    MidpointRounding.AwayFromZero);
-
-                order.PromoCode = "LIBRARIE10";
-            }
-
-            order.SubtotalAmount = subtotal;
-            order.DiscountAmount = discount;
-            order.TotalAmount = subtotal - discount;
+            order.SubtotalAmount = model.SubtotalAmount;
+            order.DiscountAmount = model.DiscountAmount;
+            order.TotalAmount = model.TotalAmount;
 
             order.PaymentStatus = model.PaymentMethod == "Card"
                 ? "Simulată"
@@ -441,23 +450,130 @@ namespace LibrarieOnline.Controllers
                 }
             }
 
-            decimal discount = 0;
+            var customer = await _userManager.FindByIdAsync(userId);
 
-            if (subtotal > 100 &&
-                string.Equals(
-                    model.PromoCode,
-                    "LIBRARIE10",
-                    StringComparison.OrdinalIgnoreCase))
+            await PopulateDiscountsAsync(
+                model,
+                subtotal,
+                cartItems.Sum(c => c.Quantity),
+                customer?.Email);
+        }
+        // Obtinem ofertele disponibile si calculam reducerea.
+        private async Task PopulateDiscountsAsync(
+            CheckoutViewModel model,
+            decimal subtotal,
+            int quantity,
+            string? email)
+        {
+            var bestOffer =
+    await _discountService.GetBestAvailableOfferAsync(
+        subtotal,
+        quantity,
+        email);
+
+            var offers = new List<Discount>();
+
+            if (bestOffer != null)
             {
-                discount = Math.Round(
-                    subtotal * 0.10m,
-                    2,
-                    MidpointRounding.AwayFromZero);
+                offers.Add(bestOffer);
             }
 
-            model.SubtotalAmount = subtotal;
-            model.DiscountAmount = discount;
-            model.TotalAmount = subtotal - discount;
+            model.TotalBookQuantity = quantity;
+
+            model.AvailableOffers = offers.Select(d =>
+            {
+                var codes = (d.PromoCodes ?? "").Split(
+                    new[] { ',', ';', '\r', '\n', ' ', '\t' },
+                    StringSplitOptions.RemoveEmptyEntries |
+                    StringSplitOptions.TrimEntries);
+
+                return new CheckoutDiscountOffer
+                {
+                    DiscountId = d.DiscountId,
+
+                    Title = d.Title,
+
+                    Percentage = d.Percentage,
+
+                    MinimumOrderAmount = d.MinimumOrderAmount,
+
+                    MinimumBookQuantity = d.MinimumBookQuantity,
+
+                    PromoCodes = codes,
+
+                    RequiresPromoCode = codes.Length > 0,
+
+                    MeetsCartConditions =
+                        _discountService.IsDiscountEligible(
+                            d,
+                            subtotal,
+                            quantity,
+                            email,
+                            codes.FirstOrDefault()),
+
+                    PotentialDiscountAmount = Math.Round(
+                        subtotal * d.Percentage / 100m,
+                        2,
+                        MidpointRounding.AwayFromZero)
+                };
+
+            }).ToList();
+
+            var result =
+                await _discountService.CalculateBestDiscountAsync(
+                    subtotal,
+                    quantity,
+                    email,
+                    model.PromoCode);
+
+            model.SubtotalAmount = result.Subtotal;
+
+            model.DiscountAmount = result.DiscountAmount;
+
+            model.TotalAmount = result.TotalAmount;
+
+            model.AppliedDiscountId = result.DiscountId;
+
+            model.AppliedDiscountTitle = result.DiscountTitle;
+
+            model.AppliedDiscountPercentage = result.Percentage;
+        }
+
+        // Previzualizarea reducerii fara plasarea comenzii.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PreviewDiscount(
+            string? promoCode)
+        {
+            var model = new CheckoutViewModel
+            {
+                PromoCode = promoCode?.Trim()
+            };
+
+            await RecalculateCheckoutTotals(model);
+
+            bool validCode =
+                string.IsNullOrWhiteSpace(model.PromoCode) ||
+                model.AvailableOffers.Any(o =>
+                    o.MeetsCartConditions &&
+                    o.PromoCodes.Contains(
+                        model.PromoCode,
+                        StringComparer.OrdinalIgnoreCase));
+
+            return Json(new
+            {
+                subtotal = model.SubtotalAmount,
+
+                discount = model.DiscountAmount,
+
+                total = model.TotalAmount,
+
+                title = model.AppliedDiscountTitle,
+
+                percentage = model.AppliedDiscountPercentage,
+
+                validCode
+            });
         }
     }
 }

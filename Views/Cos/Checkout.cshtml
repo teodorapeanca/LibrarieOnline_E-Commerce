@@ -10,7 +10,8 @@
 
     <form asp-controller="Cos"
           asp-action="FinalizeazaComanda"
-          method="post">
+          method="post"
+          id="checkoutForm">
 
         @Html.AntiForgeryToken()
 
@@ -34,8 +35,7 @@
                                    class="form-check-input"
                                    type="radio"
                                    id="livrareDomiciliu"
-                                   value="Domiciliu"
-                                   checked="@(Model.DeliveryMethod == "Domiciliu")" />
+                                   value="Domiciliu" />
 
                             <label class="form-check-label"
                                    for="livrareDomiciliu">
@@ -48,8 +48,7 @@
                                    class="form-check-input"
                                    type="radio"
                                    id="livrareEasybox"
-                                   value="Easybox"
-                                   checked="@(Model.DeliveryMethod == "Easybox")" />
+                                   value="Easybox" />
 
                             <label class="form-check-label"
                                    for="livrareEasybox">
@@ -61,6 +60,7 @@
                               class="text-danger"></span>
 
                         <div class="mt-3">
+
                             <label for="DeliveryAddress"
                                    id="deliveryAddressLabel"
                                    class="form-label">
@@ -71,53 +71,176 @@
                                       class="form-control"
                                       rows="3"
                                       maxlength="500"
-                                      placeholder="Localitate, stradă, număr, bloc, apartament"></textarea>
+                                      placeholder="Localitate, strada, numar, bloc, apartament"></textarea>
 
                             <span asp-validation-for="DeliveryAddress"
                                   class="text-danger"></span>
 
                             <div id="deliveryAddressHelp"
                                  class="form-text">
-                                Completează adresa la care dorești
-                                să primești comanda.
+                                Completează adresa de livrare.
                             </div>
-                        </div>
 
+                        </div>
                     </div>
                 </div>
 
-                <!-- Cod promotional -->
+                <!-- Reduceri disponibile -->
                 <div class="card mb-4">
                     <div class="card-body">
 
                         <h5 class="card-title mb-3">
-                            2. Cod promoțional
+                            2. Cea mai avantajoasă ofertă pentru tine
                         </h5>
+
+                        <p class="text-muted">
+                            Ai @Model.TotalBookQuantity exemplare în coș.
+                        </p>
+
+                        @if (Model.AvailableOffers.Count == 0)
+                        {
+                            <div class="alert alert-light border">
+                                Momentan nu există nicio reducere
+                                pentru care îndeplinești toate condițiile.
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var offer in Model.AvailableOffers)
+                            {
+                                <div class="border rounded p-3 mb-3">
+
+                                    <div class="d-flex justify-content-between
+                                                align-items-center mb-2">
+
+                                        <h6 class="mb-0">
+                                            @offer.Title
+                                        </h6>
+
+                                        <strong class="text-success fs-4">
+                                            -@offer.Percentage.ToString("0.##")%
+                                        </strong>
+
+                                    </div>
+
+                                    @if (offer.MinimumOrderAmount.HasValue)
+                                    {
+                                        <div>
+                                            Valoare minimă a comenzii:
+                                            <strong>
+                                                @offer.MinimumOrderAmount.Value.ToString("0.00") RON
+                                            </strong>
+                                        </div>
+                                    }
+
+                                    @if (offer.MinimumBookQuantity.HasValue)
+                                    {
+                                        <div>
+                                            Număr minim de exemplare:
+                                            <strong>
+                                                @offer.MinimumBookQuantity.Value
+                                            </strong>
+                                        </div>
+                                    }
+
+                                    @if (offer.MeetsCartConditions)
+                                    {
+                                        <div class="text-success mt-2">
+                                            ✓ Condițiile privind coșul
+                                            sunt îndeplinite.
+                                        </div>
+
+                                        <div class="text-success">
+                                            Economie posibilă:
+                                            <strong>
+                                                @offer.PotentialDiscountAmount.ToString("0.00") RON
+                                            </strong>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="text-warning mt-2">
+                                            Condițiile ofertei nu sunt
+                                            încă îndeplinite.
+                                        </div>
+                                    }
+
+                                    @if (offer.RequiresPromoCode)
+                                    {
+                                        <div class="mt-3">
+
+                                            <small class="text-muted">
+                                                Coduri promoționale:
+                                            </small>
+
+                                            @foreach (var code in offer.PromoCodes)
+                                            {
+                                                <div class="d-flex
+                                                            justify-content-between
+                                                            align-items-center mt-2">
+
+                                                    <strong>@code</strong>
+
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-outline-success use-promo-code"
+                                                            data-code="@code"
+                                                            disabled="@(!offer.MeetsCartConditions)">
+                                                        Folosește codul
+                                                    </button>
+
+                                                </div>
+                                            }
+
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="mt-2 text-muted">
+                                            Nu necesită cod promoțional.
+                                            Se aplică automat dacă este
+                                            cea mai avantajoasă ofertă eligibilă.
+                                        </div>
+                                    }
+
+                                </div>
+                            }
+                        }
 
                         <label asp-for="PromoCode"
                                class="form-label">
-                            Cod reducere (opțional)
+                            Cod promoțional (opțional)
                         </label>
 
-                        <input asp-for="PromoCode"
-                               class="form-control"
-                               maxlength="50"
-                               placeholder="Introdu codul promoțional" />
+                        <div class="input-group">
+
+                            <input asp-for="PromoCode"
+                                   class="form-control"
+                                   placeholder="Introdu codul promoțional" />
+
+                            <button type="button"
+                                    id="clearPromoCode"
+                                    class="btn btn-outline-secondary">
+                                Șterge
+                            </button>
+
+                        </div>
 
                         <span asp-validation-for="PromoCode"
                               class="text-danger"></span>
 
+                        <div id="promoFeedback"
+                             class="form-text mt-2"
+                             aria-live="polite"></div>
+
                         <div class="form-text mt-2">
-                            Folosește codul
-                            <strong>LIBRARIE10</strong>
-                            pentru o reducere de 10%
-                            dacă valoarea produselor
-                            depășește 100 RON.
+                            Sistemul selectează automat cea mai
+                            avantajoasă ofertă pentru comanda ta.
+                            Dacă oferta necesită un cod promoțional,
+                            introdu codul afișat pentru a beneficia de reducere.
                         </div>
 
                     </div>
                 </div>
-
                 <!-- Modalitatea de plata -->
                 <div class="card mb-4">
                     <div class="card-body">
@@ -127,31 +250,33 @@
                         </h5>
 
                         <div class="form-check mb-2">
+
                             <input asp-for="PaymentMethod"
                                    class="form-check-input"
                                    type="radio"
                                    id="plataRamburs"
-                                   value="Ramburs"
-                                   checked="@(Model.PaymentMethod == "Ramburs")" />
+                                   value="Ramburs" />
 
                             <label class="form-check-label"
                                    for="plataRamburs">
                                 Plată ramburs (la livrare)
                             </label>
+
                         </div>
 
                         <div class="form-check">
+
                             <input asp-for="PaymentMethod"
                                    class="form-check-input"
                                    type="radio"
                                    id="plataCard"
-                                   value="Card"
-                                   checked="@(Model.PaymentMethod == "Card")" />
+                                   value="Card" />
 
                             <label class="form-check-label"
                                    for="plataCard">
                                 Plată cu cardul (simulată)
                             </label>
+
                         </div>
 
                         <span asp-validation-for="PaymentMethod"
@@ -179,30 +304,54 @@
                         </h5>
 
                         <div class="d-flex justify-content-between mb-2">
+
                             <span>Subtotal:</span>
+
                             <strong id="subtotalValue">
                                 @Model.SubtotalAmount.ToString("0.00") RON
                             </strong>
+
                         </div>
 
                         <div class="d-flex justify-content-between mb-2">
+
                             <span>Reducere:</span>
+
                             <strong id="discountValue"
                                     class="text-success">
                                 -@Model.DiscountAmount.ToString("0.00") RON
                             </strong>
+
+                        </div>
+
+                        <div id="appliedDiscountInfo"
+                             class="text-success small mb-3"
+                             aria-live="polite">
+
+                            @if (Model.AppliedDiscountId.HasValue)
+                            {
+                                <span>
+                                    @Model.AppliedDiscountTitle
+                                    (@Model.AppliedDiscountPercentage.ToString("0.##")%)
+                                </span>
+                            }
+
                         </div>
 
                         <hr />
 
                         <div class="d-flex justify-content-between mb-3">
+
                             <strong>Total de plată:</strong>
+
                             <strong id="totalValue">
                                 @Model.TotalAmount.ToString("0.00") RON
                             </strong>
+
                         </div>
 
                         <button type="submit"
+                                id="placeOrderButton"
                                 class="btn btn-success w-100">
                             Plasează comanda
                         </button>
@@ -219,13 +368,16 @@
             </div>
 
         </div>
-    </form>
-</div>
 
+    </form>
+
+</div>
 @section Scripts {
+
     <partial name="_ValidationScriptsPartial" />
 
     <script>
+
         document.addEventListener("DOMContentLoaded", function () {
 
             const domiciliu =
@@ -246,13 +398,30 @@
             const promoInput =
                 document.getElementById("PromoCode");
 
-            const subtotal =
-                Number(@Model.SubtotalAmount.ToString(
-                                    System.Globalization.CultureInfo.InvariantCulture));
+            const promoFeedback =
+                document.getElementById("promoFeedback");
+
+            const placeOrderButton =
+                document.getElementById("placeOrderButton");
+
+            const form =
+                document.getElementById("checkoutForm");
+
+            const token = form.querySelector(
+                'input[name="__RequestVerificationToken"]'
+            ).value;
+
+            const previewUrl =
+                '@Url.Action("PreviewDiscount", "Cos")';
+
+            let debounceTimer;
+            let activeRequest;
+            let requestVersion = 0;
 
             function updateDelivery() {
 
                 if (easybox.checked) {
+
                     addressLabel.textContent =
                         "Locația easybox-ului";
 
@@ -261,8 +430,9 @@
 
                     addressHelp.textContent =
                         "Introdu locația easybox-ului ales.";
-                }
-                else {
+
+                } else {
+
                     addressLabel.textContent =
                         "Adresa de livrare";
 
@@ -270,42 +440,204 @@
                         "Localitate, stradă, număr, bloc, apartament";
 
                     addressHelp.textContent =
-                        "Completează adresa la care dorești să primești comanda.";
+                        "Completează adresa de livrare.";
                 }
             }
 
             function formatRon(value) {
-                return value.toFixed(2) + " RON";
+
+                return Number(value).toFixed(2) + " RON";
             }
 
-            function updateTotals() {
+            async function updateDiscount(version) {
 
-                const promo =
-                    promoInput.value.trim().toUpperCase();
-
-                let discount = 0;
-
-                if (promo === "LIBRARIE10" &&
-                    subtotal > 100) {
-
-                    discount =
-                        Math.round((subtotal * 0.10 + Number.EPSILON) * 100) / 100;
+                if (activeRequest) {
+                    activeRequest.abort();
                 }
 
-                document.getElementById("discountValue")
-                    .textContent = "-" + formatRon(discount);
+                const request = new AbortController();
 
-                document.getElementById("totalValue")
-                    .textContent = formatRon(subtotal - discount);
+                activeRequest = request;
+
+                const promoCode = promoInput.value.trim();
+
+                placeOrderButton.disabled = true;
+
+                promoFeedback.className =
+                    "form-text text-muted mt-2";
+
+                promoFeedback.textContent =
+                    "Se verifică reducerile...";
+
+                const data = new URLSearchParams();
+
+                data.append("promoCode", promoCode);
+
+                data.append(
+                    "__RequestVerificationToken",
+                    token
+                );
+
+                try {
+
+                    const response = await fetch(previewUrl, {
+
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/x-www-form-urlencoded"
+                        },
+
+                        body: data.toString(),
+
+                        signal: request.signal
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Eroare la calcularea reducerii.");
+                    }
+
+                    const result = await response.json();
+
+                    if (version !== requestVersion) {
+                        return;
+                    }
+
+                    document.getElementById("subtotalValue")
+                        .textContent = formatRon(result.subtotal);
+
+                    document.getElementById("discountValue")
+                        .textContent = "-" + formatRon(result.discount);
+
+                    document.getElementById("totalValue")
+                        .textContent = formatRon(result.total);
+
+                    document.getElementById("appliedDiscountInfo")
+                        .textContent = result.title
+                            ? result.title + " (" + result.percentage + "%)"
+                            : "";
+
+                    if (!result.validCode) {
+
+                        promoFeedback.className =
+                            "text-danger small mt-2";
+
+                        promoFeedback.textContent =
+                            "Codul promoțional nu este valid pentru această comandă.";
+
+                        placeOrderButton.disabled = true;
+
+                    } else {
+
+                        placeOrderButton.disabled = false;
+
+                        if (result.title) {
+
+                            promoFeedback.className =
+                                "text-success small mt-2";
+
+                            promoFeedback.textContent =
+                                "Reducere aplicată: " + result.title;
+
+                        } else {
+
+                            promoFeedback.textContent = "";
+                        }
+                    }
+
+                    const serverError = form.querySelector(
+                        '[data-valmsg-for="PromoCode"]'
+                    );
+
+                    if (serverError) {
+                        serverError.textContent = "";
+                    }
+
+                } catch (error) {
+
+                    if (error.name === "AbortError" ||
+                        version !== requestVersion) {
+                        return;
+                    }
+
+                    promoFeedback.className =
+                        "text-danger small mt-2";
+
+                    promoFeedback.textContent =
+                        "Reducerea nu a putut fi verificată. Reîncarcă pagina sau modifică din nou codul.";
+
+                    placeOrderButton.disabled = true;
+                }
             }
 
-            domiciliu.addEventListener("change", updateDelivery);
-            easybox.addEventListener("change", updateDelivery);
+            function scheduleDiscountUpdate(delay) {
 
-            promoInput.addEventListener("input", updateTotals);
+                clearTimeout(debounceTimer);
+
+                requestVersion++;
+
+                const version = requestVersion;
+
+                if (activeRequest) {
+                    activeRequest.abort();
+                }
+
+                placeOrderButton.disabled = true;
+
+                debounceTimer = setTimeout(function () {
+
+                    updateDiscount(version);
+
+                }, delay);
+            }
+
+            domiciliu.addEventListener(
+                "change",
+                updateDelivery
+            );
+
+            easybox.addEventListener(
+                "change",
+                updateDelivery
+            );
+
+            promoInput.addEventListener("input", function () {
+
+                scheduleDiscountUpdate(350);
+            });
+
+            document.querySelectorAll(".use-promo-code")
+                .forEach(function (button) {
+
+                    button.addEventListener("click", function () {
+
+                        promoInput.value = button.dataset.code;
+
+                        scheduleDiscountUpdate(0);
+                    });
+                });
+
+            document.getElementById("clearPromoCode")
+                .addEventListener("click", function () {
+
+                    promoInput.value = "";
+
+                    scheduleDiscountUpdate(0);
+                });
+
+            form.addEventListener("submit", function (event) {
+
+                if (placeOrderButton.disabled) {
+                    event.preventDefault();
+                }
+            });
 
             updateDelivery();
-            updateTotals();
+
+            scheduleDiscountUpdate(0);
+
         });
+
     </script>
 }

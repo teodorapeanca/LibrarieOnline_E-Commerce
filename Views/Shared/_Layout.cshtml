@@ -143,14 +143,29 @@
                                 </a>
                             </li>
 
-                            <!-- PRIETENUL VIRTUAL AI -->
-                            <li class="nav-item">
-                                <a class="nav-link text-primary fw-semibold"
-                                   asp-controller="SemanticSearch"
-                                   asp-action="Index">
-                                    🤖 Consultă-te cu prietenul tău virtual
-                                </a>
-                            </li>
+                            <!-- GESTIONAREA REDUCERILOR - EXCLUSIV ADMIN -->
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-success fw-semibold"
+                                       asp-controller="Discounts"
+                                       asp-action="Index">
+                                        🏷️ Fixează o nouă reducere
+                                    </a>
+                                </li>
+                            }
+
+                            <!-- PRIETENUL VIRTUAL AI - EXCLUSIV USER -->
+                            @if (User.IsInRole("User"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-primary fw-semibold"
+                                       asp-controller="SemanticSearch"
+                                       asp-action="Index">
+                                        🤖 Consultă-te cu prietenul tău virtual
+                                    </a>
+                                </li>
+                            }
                         }
 
                     </ul>

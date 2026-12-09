@@ -13,9 +13,21 @@
             Adaugă editură
         </a>
     </p>
+
+    <div class="mb-3">
+        <label for="publisherSearch" class="form-label">
+            Textul căutat
+        </label>
+
+        <input type="text"
+               id="publisherSearch"
+               class="form-control"
+               placeholder="Scrie ce dorești să găsești..."
+               autocomplete="off" />
+    </div>
 }
 
-<table class="table">
+<table class="table" id="publishersTable">
     <thead>
         <tr>
             <th>Editură</th>
@@ -63,3 +75,41 @@
         }
     </tbody>
 </table>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const searchInput = document.getElementById("publisherSearch");
+
+        if (!searchInput) {
+            return;
+        }
+
+        const rows = document.querySelectorAll(
+            "#publishersTable tbody tr"
+        );
+
+        function normalizeText(text) {
+            return text
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .trim();
+        }
+
+        searchInput.addEventListener("input", function () {
+
+            const searchText = normalizeText(searchInput.value);
+
+            rows.forEach(function (row) {
+
+                const publisherName = normalizeText(
+                    row.cells[0].textContent
+                );
+
+                row.style.display =
+                    publisherName.includes(searchText) ? "" : "none";
+            });
+        });
+    });
+</script>

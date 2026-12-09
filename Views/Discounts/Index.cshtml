@@ -1,0 +1,865 @@
+﻿@model IEnumerable<LibrarieOnline.Models.Discount>
+
+@{
+    ViewData["Title"] = "Fixează o nouă reducere";
+
+    var discounts = Model.ToList();
+
+    var activeCount = discounts.Count(d => d.IsActive);
+
+    var userEmails =
+        ViewBag.UserEmails as string[] ?? Array.Empty<string>();
+}
+
+<div class="container mt-4 mb-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Fixează o nouă reducere</h2>
+
+        <button type="button"
+                class="btn btn-success"
+                onclick="toggleDiscountForm()">
+            <span class="fs-5">+</span> Adaugă o reducere
+        </button>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <div id="newDiscountForm"
+         class="card shadow-sm mb-4"
+         style="display: none;">
+
+        <div class="card-header bg-light">
+            <h5 class="mb-0">Configurarea unei reduceri noi</h5>
+        </div>
+
+        <div class="card-body">
+
+            <form asp-controller="Discounts"
+                  asp-action="Create"
+                  method="post"
+                  onsubmit="return prepareDiscountForm(this)">
+
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">
+                        Titlul reducerii *
+                    </label>
+
+                    <input type="text"
+                           name="Title"
+                           class="form-control"
+                           placeholder="Exemplu: Reducere de sărbători"
+                           required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">
+                        Procentul reducerii *
+                    </label>
+
+                    <div class="input-group">
+                        <input type="number"
+                               name="Percentage"
+                               class="form-control"
+                               min="0.01"
+                               max="100"
+                               step="0.01"
+                               placeholder="Exemplu: 15"
+                               required />
+
+                        <span class="input-group-text">%</span>
+                    </div>
+                </div>
+
+                <hr />
+
+                <h5>Condiții de aplicare</h5>
+
+                <p class="text-muted">
+                    Poți alege fie valoarea minimă a comenzii,
+                    fie numărul minim de cărți comandate.
+                    Cele două condiții nu pot fi completate simultan.
+                    Câmpurile necompletate nu restricționează
+                    aplicarea reducerii.
+                </p>
+
+                <div class="mb-3">
+                    <label class="form-label">
+                        Valoarea minimă a comenzii
+                    </label>
+
+                    <div class="input-group">
+                        <input type="number"
+                               name="MinimumOrderAmount"
+                               class="form-control"
+                               min="0.01"
+                               step="0.01"
+                               placeholder="Exemplu: 150" />
+
+                        <span class="input-group-text">lei</span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">
+                        Numărul minim de cărți comandate
+                    </label>
+
+                    <input type="number"
+                           name="MinimumBookQuantity"
+                           class="form-control"
+                           min="1"
+                           step="1"
+                           placeholder="Exemplu: 5" />
+                </div>
+
+                <div class="mb-3 user-selector">
+
+                    <label class="form-label">
+                        Utilizatorii care beneficiază de reducere
+                    </label>
+
+                    <input type="hidden"
+                           name="EligibleUserEmails"
+                           value="" />
+
+                    <div class="border rounded p-3">
+
+                        <input type="text"
+                               class="form-control mb-3"
+                               placeholder="Caută după adresa de e-mail..."
+                               oninput="filterUsers(this)" />
+
+                        <div class="form-check mb-2">
+                            <input type="checkbox"
+                                   class="form-check-input select-all-users"
+                                   id="selectAllNewUsers"
+                                   onchange="selectAllUsers(this)" />
+
+                            <label class="form-check-label fw-bold"
+                                   for="selectAllNewUsers">
+                                Selectează toți utilizatorii
+                            </label>
+                        </div>
+
+                        <hr />
+
+                        <div style="max-height: 200px; overflow-y: auto;">
+
+                            @if (userEmails.Length == 0)
+                            {
+                                <p class="text-muted">
+                                    Nu există utilizatori disponibili.
+                                </p>
+                            }
+
+                            @for (int i = 0; i < userEmails.Length; i++)
+                            {
+                                var email = userEmails[i];
+
+                                <div class="form-check user-option mb-2">
+
+                                    <input type="checkbox"
+                                           class="form-check-input user-checkbox"
+                                           id="new-user-@i"
+                                           value="@email"
+                                           onchange="updateSelectedUsers(this)" />
+
+                                    <label class="form-check-label text-break"
+                                           for="new-user-@i">
+                                        @email
+                                    </label>
+
+                                </div>
+                            }
+
+                        </div>
+
+                        <hr />
+
+                        <small class="text-muted selected-users-info">
+                            Niciun utilizator bifat.
+                            Reducerea este disponibilă tuturor.
+                        </small>
+
+                    </div>
+
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">
+                        Coduri promoționale
+                    </label>
+
+                    <textarea name="PromoCodes"
+                              class="form-control"
+                              rows="2"
+                              placeholder="CARTE15, OFERTA15"></textarea>
+
+                    <small class="text-muted">
+                        Lasă câmpul liber dacă reducerea trebuie
+                        aplicată automat, fără cod promoțional.
+                    </small>
+                </div>
+
+                <div class="alert alert-info">
+                    Toate condițiile completate trebuie îndeplinite
+                    simultan. Dacă există mai multe reduceri
+                    eligibile, se aplică cea mai avantajoasă.
+                </div>
+
+                <button type="submit"
+                        class="btn btn-success">
+                    Aplică reducerea
+                </button>
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        onclick="toggleDiscountForm()">
+                    Anulează
+                </button>
+
+            </form>
+        </div>
+    </div>
+        <div class="row mb-4">
+
+        <div class="col-md-4 mb-2">
+            <div class="card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h6>Total reduceri</h6>
+                    <h3>@discounts.Count</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-2">
+            <div class="card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h6>Reducerile active</h6>
+                    <h3 class="text-success">@activeCount</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-2">
+            <div class="card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h6>Reducerile inactive</h6>
+                    <h3 class="text-secondary">
+                        @(discounts.Count - activeCount)
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <h4 class="mb-3">Reducerile existente</h4>
+
+    @if (!discounts.Any())
+    {
+        <div class="alert alert-light border">
+            Nu există încă reduceri configurate.
+            Apasă butonul + pentru a adăuga prima reducere.
+        </div>
+    }
+
+    @foreach (var discount in discounts)
+    {
+        var selectedEmails = (discount.EligibleUserEmails ?? "")
+            .Split(
+                new[] { ',', ';', '\r', '\n', ' ', '\t' },
+                StringSplitOptions.RemoveEmptyEntries |
+                StringSplitOptions.TrimEntries)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var editEmails = userEmails
+            .Concat(selectedEmails)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(email => email)
+            .ToArray();
+
+        <div class="card shadow-sm mb-3">
+
+            <div class="card-header d-flex justify-content-between
+                        align-items-center flex-wrap gap-2">
+
+                <h5 class="mb-0">@discount.Title</h5>
+
+                <div>
+                    <span class="badge bg-success fs-6">
+                        @discount.Percentage.ToString("0.##")%
+                    </span>
+
+                    @if (discount.IsActive)
+                    {
+                        <span class="badge bg-success">
+                            Activă
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">
+                            Inactivă
+                        </span>
+                    }
+                </div>
+            </div>
+
+            <div class="card-body">
+
+                <div class="row">
+
+                    <div class="col-md-6">
+
+                        <p>
+                            <strong>Valoarea minimă:</strong>
+
+                            @if (discount.MinimumOrderAmount.HasValue)
+                            {
+                                <span>
+                                    @discount.MinimumOrderAmount.Value.ToString("0.00")
+                                    lei
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">
+                                    Fără limită
+                                </span>
+                            }
+                        </p>
+
+                        <p>
+                            <strong>Numărul minim de cărți:</strong>
+
+                            @if (discount.MinimumBookQuantity.HasValue)
+                            {
+                                <span>
+                                    @discount.MinimumBookQuantity.Value
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">
+                                    Fără limită
+                                </span>
+                            }
+                        </p>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <p class="text-break">
+                            <strong>Utilizatori eligibili:</strong>
+
+                            @(string.IsNullOrWhiteSpace(discount.EligibleUserEmails)
+                                ? "Toți utilizatorii"
+                                : discount.EligibleUserEmails)
+                        </p>
+
+                        <p class="text-break">
+                            <strong>Coduri promoționale:</strong>
+
+                            @(string.IsNullOrWhiteSpace(discount.PromoCodes)
+                                ? "Nu sunt necesare"
+                                : discount.PromoCodes)
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <p class="small text-muted">
+                    Creată la:
+                    @discount.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                </p>
+
+                <div class="d-flex flex-wrap gap-2">
+
+                    <button type="button"
+                            class="btn btn-outline-primary btn-sm"
+                            onclick="toggleEditForm(@discount.DiscountId)">
+                        Editează
+                    </button>
+
+                    <form asp-controller="Discounts"
+                          asp-action="ToggleStatus"
+                          asp-route-id="@discount.DiscountId"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        @if (discount.IsActive)
+                        {
+                            <button type="submit"
+                                    class="btn btn-outline-warning btn-sm">
+                                Dezactivează
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="submit"
+                                    class="btn btn-outline-success btn-sm">
+                                Activează
+                            </button>
+                        }
+
+                    </form>
+
+                    <form asp-controller="Discounts"
+                          asp-action="Delete"
+                          asp-route-id="@discount.DiscountId"
+                          method="post"
+                          onsubmit="return confirm('Sigur dorești să ștergi această reducere?');">
+
+                        @Html.AntiForgeryToken()
+
+                        <button type="submit"
+                                class="btn btn-outline-danger btn-sm">
+                            Șterge
+                        </button>
+
+                    </form>
+
+                </div>
+
+                <div id="editDiscount-@discount.DiscountId"
+                     class="border rounded p-3 mt-4 bg-light"
+                     style="display: none;">
+
+                    <h5 class="mb-3">Editează reducerea</h5>
+
+                    <form asp-controller="Discounts"
+                          asp-action="Edit"
+                          asp-route-id="@discount.DiscountId"
+                          method="post"
+                          onsubmit="return prepareDiscountForm(this)">
+
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                Titlul reducerii *
+                            </label>
+
+                            <input type="text"
+                                   name="Title"
+                                   class="form-control"
+                                   value="@discount.Title"
+                                   required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                Procentul reducerii *
+                            </label>
+
+                            <div class="input-group">
+
+                                <input type="number"
+                                       name="Percentage"
+                                       class="form-control"
+                                       min="0.01"
+                                       max="100"
+                                       step="0.01"
+                                       value="@discount.Percentage.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                       required />
+
+                                <span class="input-group-text">%</span>
+
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Valoarea minimă a comenzii
+                            </label>
+
+                            <div class="input-group">
+
+                                <input type="number"
+                                       name="MinimumOrderAmount"
+                                       class="form-control"
+                                       min="0.01"
+                                       step="0.01"
+                                       value="@(discount.MinimumOrderAmount?.ToString(System.Globalization.CultureInfo.InvariantCulture))" />
+
+                                <span class="input-group-text">lei</span>
+
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Numărul minim de cărți
+                            </label>
+
+                            <input type="number"
+                                   name="MinimumBookQuantity"
+                                   class="form-control"
+                                   min="1"
+                                   step="1"
+                                   value="@discount.MinimumBookQuantity" />
+                        </div>
+                        <div class="mb-3 user-selector">
+
+                            <label class="form-label">
+                                Utilizatorii care beneficiază de reducere
+                            </label>
+
+                            <input type="hidden"
+                                   name="EligibleUserEmails"
+                                   value="@discount.EligibleUserEmails" />
+
+                            <div class="border rounded p-3 bg-white">
+
+                                <input type="text"
+                                       class="form-control mb-3"
+                                       placeholder="Caută după adresa de e-mail..."
+                                       oninput="filterUsers(this)" />
+
+                                <div class="form-check mb-2">
+
+                                    <input type="checkbox"
+                                           class="form-check-input select-all-users"
+                                           id="selectAll-@discount.DiscountId"
+                                           onchange="selectAllUsers(this)" />
+
+                                    <label class="form-check-label fw-bold"
+                                           for="selectAll-@discount.DiscountId">
+                                        Selectează toți utilizatorii
+                                    </label>
+
+                                </div>
+
+                                <hr />
+
+                                <div style="max-height: 200px; overflow-y: auto;">
+
+                                    @for (int i = 0; i < editEmails.Length; i++)
+                                    {
+                                        var email = editEmails[i];
+
+                                        var checkboxId =
+                                            $"edit-user-{discount.DiscountId}-{i}";
+
+                                        var isSelected =
+                                            selectedEmails.Contains(email);
+
+                                        var isCurrentUser =
+                                            userEmails.Contains(
+                                                email,
+                                                StringComparer.OrdinalIgnoreCase);
+
+                                        <div class="form-check user-option mb-2">
+
+                                            <input type="checkbox"
+                                                   class="form-check-input user-checkbox"
+                                                   id="@checkboxId"
+                                                   value="@email"
+                                                   checked="@isSelected"
+                                                   data-current-user="@(isCurrentUser ? "true" : "false")"
+                                                   onchange="updateSelectedUsers(this)" />
+
+                                            <label class="form-check-label text-break"
+                                                   for="@checkboxId">
+
+                                                @email
+
+                                                @if (!isCurrentUser)
+                                                {
+                                                    <span class="text-danger">
+                                                        (Cont indisponibil)
+                                                    </span>
+                                                }
+
+                                            </label>
+
+                                        </div>
+                                    }
+
+                                </div>
+
+                                <hr />
+
+                                <small class="text-muted selected-users-info">
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Coduri promoționale
+                            </label>
+
+                            <textarea name="PromoCodes"
+                                      class="form-control"
+                                      rows="2">@discount.PromoCodes</textarea>
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-primary">
+                            Salvează modificările
+                        </button>
+
+                        <button type="button"
+                                class="btn btn-secondary"
+                                onclick="toggleEditForm(@discount.DiscountId)">
+                            Anulează
+                        </button>
+
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    }
+
+</div>
+
+<script>
+
+    function toggleDiscountForm() {
+
+        const form =
+            document.getElementById("newDiscountForm");
+
+        form.style.display =
+            form.style.display === "none" ? "block" : "none";
+    }
+
+    function toggleEditForm(discountId) {
+
+        const form = document.getElementById(
+            "editDiscount-" + discountId
+        );
+
+        form.style.display =
+            form.style.display === "none" ? "block" : "none";
+    }
+
+    // Cautarea utilizatorilor dupa adresa de email.
+    function filterUsers(input) {
+
+        const selector = input.closest(".user-selector");
+
+        const searchText =
+            input.value.trim().toLowerCase();
+
+        const options =
+            selector.querySelectorAll(".user-option");
+
+        options.forEach(option => {
+
+            const checkbox =
+                option.querySelector(".user-checkbox");
+
+            const email =
+                checkbox.value.toLowerCase();
+
+            option.style.display =
+                email.includes(searchText) ? "" : "none";
+        });
+    }
+
+    // Selectarea sau deselectarea tuturor utilizatorilor.
+    function selectAllUsers(checkbox) {
+
+        const selector =
+            checkbox.closest(".user-selector");
+
+        const users =
+            selector.querySelectorAll(".user-checkbox");
+
+        users.forEach(user => {
+
+            if (user.dataset.currentUser !== "false") {
+                user.checked = checkbox.checked;
+            }
+        });
+
+        refreshUserSelector(selector);
+    }
+
+    // Actualizarea selectiei dupa bifarea unui utilizator.
+    function updateSelectedUsers(checkbox) {
+
+        const selector =
+            checkbox.closest(".user-selector");
+
+        refreshUserSelector(selector);
+    }
+
+    // Salvarea adreselor bifate in campul trimis controllerului.
+    function refreshUserSelector(selector) {
+
+        const users = Array.from(
+            selector.querySelectorAll(".user-checkbox")
+        );
+
+        const currentUsers = users.filter(
+            user => user.dataset.currentUser !== "false"
+        );
+
+        const selectedUsers = users
+            .filter(user => user.checked)
+            .map(user => user.value);
+
+        const hiddenInput = selector.querySelector(
+            'input[name="EligibleUserEmails"]'
+        );
+
+        hiddenInput.value = selectedUsers.join(", ");
+
+        const selectAll =
+            selector.querySelector(".select-all-users");
+
+        const selectedCurrentCount = currentUsers.filter(
+            user => user.checked
+        ).length;
+
+        selectAll.checked =
+            currentUsers.length > 0 &&
+            selectedCurrentCount === currentUsers.length;
+
+        selectAll.indeterminate =
+            selectedCurrentCount > 0 &&
+            selectedCurrentCount < currentUsers.length;
+
+        selectAll.disabled = currentUsers.length === 0;
+
+        const info =
+            selector.querySelector(".selected-users-info");
+
+        if (selectedUsers.length === 0) {
+
+            info.textContent =
+                "Niciun utilizator bifat. " +
+                "Reducerea este disponibilă tuturor.";
+
+        } else {
+
+            info.textContent =
+                "Utilizatori selectați: " +
+                selectedUsers.length;
+        }
+    }
+
+    // Verificarea selectiei inainte de salvare.
+    function prepareDiscountForm(form) {
+
+        const selector =
+            form.querySelector(".user-selector");
+
+        if (!selector) {
+            return true;
+        }
+
+        refreshUserSelector(selector);
+
+        const unavailableUsers = Array.from(
+            selector.querySelectorAll(".user-checkbox:checked")
+        ).filter(user => user.dataset.currentUser === "false");
+
+        if (unavailableUsers.length > 0) {
+
+            alert(
+                "Există conturi indisponibile în selecție. " +
+                "Debifează aceste conturi înainte de salvare."
+            );
+
+            return false;
+        }
+
+        return true;
+    }
+
+    // Blocarea reciproca a conditiilor privind cosul.
+    function initializeExclusiveConditions(form) {
+
+        const amount = form.querySelector(
+            'input[name="MinimumOrderAmount"]'
+        );
+
+        const quantity = form.querySelector(
+            'input[name="MinimumBookQuantity"]'
+        );
+
+        if (!amount || !quantity) {
+            return;
+        }
+
+        function updateConditions() {
+
+            const hasAmount = amount.value.trim() !== "";
+            const hasQuantity = quantity.value.trim() !== "";
+
+            // Permitem corectarea reducerilor vechi
+            // care au ambele conditii completate.
+            if (hasAmount && hasQuantity) {
+
+                amount.disabled = false;
+                quantity.disabled = false;
+
+                amount.setCustomValidity(
+                    "Alege o singura conditie privind cosul."
+                );
+
+                return;
+            }
+
+            amount.setCustomValidity("");
+
+            amount.disabled = hasQuantity;
+            quantity.disabled = hasAmount;
+
+            amount.title = hasQuantity
+                ? "Sterge numarul minim de carti pentru a activa acest camp."
+                : "";
+
+            quantity.title = hasAmount
+                ? "Sterge valoarea minima pentru a activa acest camp."
+                : "";
+        }
+
+        amount.addEventListener("input", updateConditions);
+
+        quantity.addEventListener("input", updateConditions);
+
+        updateConditions();
+    }
+
+    // Initializarea listelor si a conditiilor.
+    document.addEventListener("DOMContentLoaded", function () {
+
+        document.querySelectorAll(".user-selector")
+            .forEach(selector => {
+                refreshUserSelector(selector);
+            });
+
+        document.querySelectorAll("form")
+            .forEach(form => {
+                initializeExclusiveConditions(form);
+            });
+    });
+
+</script>

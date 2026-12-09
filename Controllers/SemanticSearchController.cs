@@ -1,5 +1,4 @@
-﻿
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text.Json;
 using LibrarieOnline.Models;
 using LibrarieOnline.Services;
@@ -8,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace LibrarieOnline.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "User")]
     public class SemanticSearchController : Controller
     {
         private readonly SemanticSearchService _semanticSearchService;
@@ -127,7 +126,6 @@ namespace LibrarieOnline.Controllers
 
             return View();
         }
-
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Index(string? query)
@@ -228,7 +226,6 @@ namespace LibrarieOnline.Controllers
 
                 return View();
             }
-
             try
             {
                 // Preluam exclusiv cartile reale din baza de date.
