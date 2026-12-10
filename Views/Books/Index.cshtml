@@ -16,7 +16,7 @@
     @foreach (var item in Model)
     {
         var imagePath =
-            LibrarieOnline.Services.BookImageHelper.GetImagePath(item.Title);
+            LibrarieOnline.Services.BookImageHelper.GetImagePath(item);
 
         <div class="col-md-4 mb-4">
             <div class="card h-100 shadow-sm book-card">
@@ -48,7 +48,6 @@
                         @item.Price.ToString("0.00") RON
                     </p>
                 </div>
-
                 <div class="card-footer bg-white border-0">
                     <div class="d-flex gap-2 flex-wrap">
 

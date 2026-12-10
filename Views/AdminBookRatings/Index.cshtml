@@ -92,7 +92,6 @@
 
         </div>
     </div>
-
     <div class="table-responsive">
 
         <table class="table table-striped table-bordered align-middle">
@@ -115,7 +114,7 @@
                     var book = books[i];
 
                     var imagePath =
-                        BookImageHelper.GetImagePath(book.Title);
+                        BookImageHelper.GetImagePath(book);
 
                     int ratingCount =
                         statistics.TryGetValue(
@@ -195,7 +194,6 @@
     </a>
 
 </div>
-
 <script>
     document.addEventListener("DOMContentLoaded", function () {
 

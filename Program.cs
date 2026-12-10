@@ -52,6 +52,9 @@ builder.Services.AddScoped<PersonalizedRecommendationService>();
 // Serviciul pentru gestionarea si calcularea reducerilor.
 builder.Services.AddScoped<DiscountService>();
 
+// Serviciul pentru incarcarea si procesarea copertilor.
+builder.Services.AddScoped<BookCoverService>();
+
 // Pornirea automata a serverului Python AI.
 builder.Services.AddHostedService<PythonAIHostedService>();
 
@@ -91,7 +94,6 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 
 var app = builder.Build();
-
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -103,6 +105,10 @@ else
 }
 
 app.UseHttpsRedirection();
+
+// Permite afisarea fisierelor statice, inclusiv
+// a copertilor incarcate in timpul rularii aplicatiei.
+app.UseStaticFiles();
 
 app.UseRouting();
 app.UseSession();

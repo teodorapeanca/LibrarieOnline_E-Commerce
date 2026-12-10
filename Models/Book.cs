@@ -40,6 +40,9 @@ namespace LibrarieOnline.Models
         [Display(Name = "ISBN")]
         [StringLength(13, MinimumLength = 10)]
         public string? ISBN { get; set; }
+        [Display(Name = "Coperta cărții")]
+        [StringLength(500)]
+        public string? CoverImagePath { get; set; }
 
         public Author? Author { get; set; }
         public Category? Category { get; set; }

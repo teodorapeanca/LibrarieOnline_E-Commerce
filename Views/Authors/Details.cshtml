@@ -1,5 +1,4 @@
-﻿
-@model LibrarieOnline.Models.Author
+﻿@model LibrarieOnline.Models.Author
 
 @{
     ViewData["Title"] = "Cărțile autorului";
@@ -50,7 +49,7 @@
     <div class="row">
         @foreach (var book in Model.Books)
         {
-            var imagePath = LibrarieOnline.Services.BookImageHelper.GetImagePath(book.Title);
+            var imagePath = LibrarieOnline.Services.BookImageHelper.GetImagePath(book);
 
             <div class="col-md-4 mb-4">
                 <div class="card h-100 shadow-sm">
@@ -67,7 +66,6 @@
                              alt="Coperta cărții @book.Title" />
 
                     </div>
-
                     <div class="card-body">
 
                         <h5 class="card-title fw-bold">

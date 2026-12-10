@@ -241,7 +241,6 @@
                             </option>
                         </select>
                     </div>
-
                     @if (isAdmin || isUser)
                     {
                         <!-- AUTORI - SELECTIE MULTIPLA -->
@@ -447,8 +446,7 @@
             </button>
 
         </div>
-
-        @if (isAdmin)
+                @if (isAdmin)
         {
             <!-- TABEL ADMIN -->
 
@@ -608,7 +606,7 @@
                 @foreach (var item in Model)
                 {
                     var imagePath =
-                        LibrarieOnline.Services.BookImageHelper.GetImagePath(item.Title);
+                        LibrarieOnline.Services.BookImageHelper.GetImagePath(item);
 
                     <div class="col-md-6 col-xl-4 mb-4 carte-catalog"
                          data-catalog-book="true"
@@ -634,7 +632,6 @@
                                      alt="Coperta cărții @item.Title" />
 
                             </div>
-
                             <div class="card-body">
 
                                 <h5 class="card-title fw-bold">

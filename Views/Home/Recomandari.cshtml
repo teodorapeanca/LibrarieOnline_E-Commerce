@@ -99,7 +99,6 @@
             color: white;
         }
 </style>
-
 <section class="recommendations-page">
 
     <div class="text-center mb-4">
@@ -210,7 +209,7 @@
             {
                 var imagePath =
                     LibrarieOnline.Services.BookImageHelper
-                    .GetImagePath(book.Title);
+                    .GetImagePath(book);
 
                 var description = book.Description ?? "";
 
@@ -223,7 +222,6 @@
                 <div class="col-lg-4 col-md-6">
 
                     <div class="recommendation-card">
-
                         <img src="@imagePath"
                              alt="@book.Title"
                              class="recommendation-cover" />

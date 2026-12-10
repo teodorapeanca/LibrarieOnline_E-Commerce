@@ -165,7 +165,6 @@
         }
 
     </div>
-
     <h3 class="mb-4">
         Cărțile evaluate de utilizator
     </h3>
@@ -196,7 +195,7 @@
 
                         var imagePath =
                             LibrarieOnline.Services.BookImageHelper
-                            .GetImagePath(title);
+                            .GetImagePath(rating.Book);
 
                         var score = rating.Rating ?? 0;
 

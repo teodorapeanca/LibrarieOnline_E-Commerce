@@ -15,7 +15,7 @@
     var ratings = ViewBag.BookRatings as List<BookRating>
         ?? new List<BookRating>();
 
-    var imagePath = BookImageHelper.GetImagePath(Model.Title);
+    var imagePath = BookImageHelper.GetImagePath(Model);
 
     string scoreClass = statistics.PopularityScore > 0
         ? "text-success"
@@ -215,7 +215,6 @@
 
         </div>
     </div>
-
     <!-- EVALUARILE INDIVIDUALE -->
 
     <div class="card shadow-sm mb-4">
@@ -345,7 +344,6 @@
 
         </div>
     </div>
-
     <!-- EXPLICAREA FORMULEI -->
 
     <div class="card shadow-sm mb-4">

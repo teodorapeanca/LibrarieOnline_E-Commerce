@@ -1,6 +1,6 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
+using LibrarieOnline.Models;
 
 namespace LibrarieOnline.Services
 {
@@ -87,7 +87,6 @@ namespace LibrarieOnline.Services
                 ["Cartea nunții"] = "cartea-nuntii.png",
                 ["Scrinul negru, volumul I"] = "scrinul-negru-volumul-1.png",
                 ["Neamul Șoimăreștilor"] = "neamul-soimarestilor.png",
-
                 // Alte coperte noi
                 ["Sfârșitul geloziei și alte povestiri"] = "sfarsitul-geloziei-si-alte-povestiri.png",
                 ["Nana"] = "nana.png",
@@ -152,8 +151,8 @@ namespace LibrarieOnline.Services
                 ["Jocul ielelor / Danton"] = "jocul-ielelor-danton.png",
                 ["Creanga de aur / Ostrovul lupilor"] = "creanga-de-aur-ostrovul-lupilor.png",
                 ["Zodia Cancerului sau vremea Ducăi-Vodă"] = "zodia-cancerului.png",
-                // Coperte noi - noiembrie 2026
 
+                // Coperte noi - noiembrie 2026
                 ["Zidul"] = "zidul.png",
                 ["Prima iubire"] = "prima-iubire.png",
                 ["Un cuib de nobili. Rudin"] = "un-cuib-de-nobili-rudin.png",
@@ -176,9 +175,26 @@ namespace LibrarieOnline.Services
                 ["Legiunea blestemaților"] = "legiunea-blestematilor.png",
                 ["Monte Cassino"] = "monte-cassino.png",
                 ["Jean Santeuil"] = "jean-santeuil.png",
-
             };
+        // Obtinem coperta folosind obiectul Book.
+        public static string GetImagePath(Book? book)
+        {
+            if (book == null)
+            {
+                return "/images/books/default.jpg";
+            }
 
+            // Prioritate pentru coperta incarcata de Admin.
+            if (!string.IsNullOrWhiteSpace(book.CoverImagePath))
+            {
+                return book.CoverImagePath;
+            }
+
+            // Pastram mecanismul vechi pentru copertele existente.
+            return GetImagePath(book.Title);
+        }
+
+        // Obtinem coperta folosind titlul cartii.
         public static string GetImagePath(string? title)
         {
             if (!string.IsNullOrWhiteSpace(title) &&

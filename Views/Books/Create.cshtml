@@ -4,77 +4,287 @@
     ViewData["Title"] = "Adaugă carte";
 }
 
+<link rel="stylesheet"
+      href="~/lib/cropperjs/cropper.css" />
+
+<style>
+    .cover-editor {
+        max-width: 100%;
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 15px;
+    }
+
+    .cover-image-container {
+        max-height: 450px;
+        width: 100%;
+        overflow: hidden;
+        background-color: #e9ecef;
+    }
+
+    #coverImage {
+        display: block;
+        max-width: 100%;
+    }
+
+    #finalCoverPreview {
+        width: 180px;
+        height: 270px;
+        object-fit: cover;
+        border: 1px solid #dee2e6;
+        border-radius: 5px;
+    }
+
+    .cover-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 12px;
+    }
+</style>
+
 <h1>Adaugă carte</h1>
 
 <hr />
 
 <div class="row">
-    <div class="col-md-6">
-        <form asp-action="Create" method="post">
+    <div class="col-md-8">
 
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <form asp-action="Create"
+              method="post"
+              enctype="multipart/form-data"
+              id="bookForm">
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger"></div>
 
             <div class="form-group mb-3">
-                <label asp-for="Title" class="control-label"></label>
-                <input asp-for="Title" class="form-control" />
-                <span asp-validation-for="Title" class="text-danger"></span>
+                <label asp-for="Title"
+                       class="control-label"></label>
+
+                <input asp-for="Title"
+                       class="form-control" />
+
+                <span asp-validation-for="Title"
+                      class="text-danger"></span>
             </div>
 
             <div class="form-group mb-3">
-                <label asp-for="Price" class="control-label"></label>
-                <input asp-for="Price" class="form-control" />
-                <span asp-validation-for="Price" class="text-danger"></span>
+                <label asp-for="Price"
+                       class="control-label"></label>
+
+                <input asp-for="Price"
+                       class="form-control" />
+
+                <span asp-validation-for="Price"
+                      class="text-danger"></span>
             </div>
 
             <div class="form-group mb-3">
-                <label asp-for="AuthorId" class="control-label"></label>
+                <label asp-for="AuthorId"
+                       class="control-label"></label>
+
                 <select asp-for="AuthorId"
                         class="form-control"
                         asp-items="ViewBag.Authors">
-                    <option value="">-- Selectează autorul --</option>
+
+                    <option value="">
+                        -- Selectează autorul --
+                    </option>
+
                 </select>
-                <span asp-validation-for="AuthorId" class="text-danger"></span>
+
+                <span asp-validation-for="AuthorId"
+                      class="text-danger"></span>
             </div>
 
             <div class="form-group mb-3">
-                <label asp-for="CategoryId" class="control-label"></label>
+                <label asp-for="CategoryId"
+                       class="control-label"></label>
+
                 <select asp-for="CategoryId"
                         class="form-control"
                         asp-items="ViewBag.Categories">
-                    <option value="">-- Selectează categoria --</option>
+
+                    <option value="">
+                        -- Selectează categoria --
+                    </option>
+
                 </select>
-                <span asp-validation-for="CategoryId" class="text-danger"></span>
+
+                <span asp-validation-for="CategoryId"
+                      class="text-danger"></span>
             </div>
 
             <div class="form-group mb-3">
-                <label asp-for="PublisherId" class="control-label"></label>
+                <label asp-for="PublisherId"
+                       class="control-label"></label>
+
                 <select asp-for="PublisherId"
                         class="form-control"
                         asp-items="ViewBag.Publishers">
-                    <option value="">-- Selectează editura --</option>
+
+                    <option value="">
+                        -- Selectează editura --
+                    </option>
+
                 </select>
-                <span asp-validation-for="PublisherId" class="text-danger"></span>
+
+                <span asp-validation-for="PublisherId"
+                      class="text-danger"></span>
             </div>
 
             <div class="form-group mb-3">
-                <label asp-for="Description" class="control-label"></label>
+                <label asp-for="Description"
+                       class="control-label"></label>
+
                 <textarea asp-for="Description"
                           class="form-control"
                           rows="5"
                           placeholder="Introdu descrierea cărții..."></textarea>
-                <span asp-validation-for="Description" class="text-danger"></span>
+
+                <span asp-validation-for="Description"
+                      class="text-danger"></span>
             </div>
 
             <div class="form-group mb-3">
-                <label asp-for="ISBN" class="control-label"></label>
+                <label asp-for="ISBN"
+                       class="control-label"></label>
+
                 <input asp-for="ISBN"
                        class="form-control"
                        placeholder="Introdu ISBN-ul cărții" />
-                <span asp-validation-for="ISBN" class="text-danger"></span>
+
+                <span asp-validation-for="ISBN"
+                      class="text-danger"></span>
+            </div>
+            <div class="form-group mb-4">
+
+                <label for="coverFile"
+                       class="control-label fw-bold">
+                    Coperta cărții
+                </label>
+
+                <div class="cover-editor mt-2">
+
+                    <label for="coverFile"
+                           class="form-label">
+                        Adaugă copertă
+                    </label>
+
+                    <input type="file"
+                           id="coverFile"
+                           name="coverFile"
+                           class="form-control"
+                           accept=".png,.jpg,.jpeg,.webp" />
+
+                    <div class="form-text">
+                        Selectează o imagine din calculator.
+                        Formate acceptate: PNG, JPG, JPEG, WEBP.
+                        Dimensiune maximă: 10 MB.
+                    </div>
+
+                    @Html.ValidationMessage(
+                        "coverFile",
+                        null,
+                        new { @class = "text-danger" })
+
+                    <div id="coverError"
+                         class="text-danger mt-2 d-none">
+                    </div>
+
+                    <div id="cropperSection"
+                         class="mt-3 d-none">
+
+                        <h6>Decupează coperta</h6>
+
+                        <p class="text-muted small">
+                            Mută și redimensionează zona de
+                            decupare pentru a obține coperta dorită.
+                        </p>
+
+                        <div class="cover-image-container">
+
+                            <img id="coverImage"
+                                 alt="Imagine pentru decupare" />
+
+                        </div>
+
+                        <div class="cover-toolbar">
+
+                            <button type="button"
+                                    id="zoomIn"
+                                    class="btn btn-outline-secondary btn-sm">
+                                + Mărește
+                            </button>
+
+                            <button type="button"
+                                    id="zoomOut"
+                                    class="btn btn-outline-secondary btn-sm">
+                                − Micșorează
+                            </button>
+
+                            <button type="button"
+                                    id="rotateLeft"
+                                    class="btn btn-outline-secondary btn-sm">
+                                ↶ Rotește stânga
+                            </button>
+
+                            <button type="button"
+                                    id="rotateRight"
+                                    class="btn btn-outline-secondary btn-sm">
+                                ↷ Rotește dreapta
+                            </button>
+
+                            <button type="button"
+                                    id="resetCrop"
+                                    class="btn btn-outline-secondary btn-sm">
+                                Resetează
+                            </button>
+
+                        </div>
+
+                        <button type="button"
+                                id="confirmCrop"
+                                class="btn btn-success mt-3">
+                            Confirmă decuparea
+                        </button>
+
+                    </div>
+
+                    <div id="previewSection"
+                         class="mt-3 d-none">
+
+                        <h6>Previzualizarea copertei finale</h6>
+
+                        <img id="finalCoverPreview"
+                             alt="Coperta finală" />
+
+                        <div class="text-success mt-2">
+                            ✓ Coperta este pregătită pentru salvare.
+                        </div>
+
+                        <div class="form-text">
+                            Rezoluție finală: 600 × 900 pixeli.
+                        </div>
+
+                    </div>
+
+                    <button type="button"
+                            id="removeCover"
+                            class="btn btn-outline-danger btn-sm mt-3 d-none">
+                        Elimină imaginea selectată
+                    </button>
+
+                </div>
+
             </div>
 
             <div class="form-group mt-3">
+
                 <input type="submit"
+                       id="submitBook"
                        value="Adaugă"
                        class="btn btn-primary" />
 
@@ -83,14 +293,399 @@
                    class="btn btn-secondary">
                     Înapoi la catalog
                 </a>
+
             </div>
 
         </form>
+
     </div>
 </div>
-
 @section Scripts {
+
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <script src="~/lib/cropperjs/cropper.js"></script>
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const coverFile =
+                document.getElementById("coverFile");
+
+            const coverImage =
+                document.getElementById("coverImage");
+
+            const cropperSection =
+                document.getElementById("cropperSection");
+
+            const previewSection =
+                document.getElementById("previewSection");
+
+            const finalCoverPreview =
+                document.getElementById("finalCoverPreview");
+
+            const coverError =
+                document.getElementById("coverError");
+
+            const removeCover =
+                document.getElementById("removeCover");
+
+            const submitBook =
+                document.getElementById("submitBook");
+
+            const bookForm =
+                document.getElementById("bookForm");
+
+            let cropper = null;
+            let imageUrl = null;
+            let previewUrl = null;
+            let cropConfirmed = false;
+            let processing = false;
+            let revision = 0;
+
+            function showError(message) {
+
+                coverError.textContent = message;
+                coverError.classList.remove("d-none");
+            }
+
+            function clearError() {
+
+                coverError.textContent = "";
+                coverError.classList.add("d-none");
+            }
+
+            function destroyCropper() {
+
+                if (cropper) {
+                    cropper.destroy();
+                    cropper = null;
+                }
+            }
+
+            function releaseUrls() {
+
+                if (imageUrl) {
+                    URL.revokeObjectURL(imageUrl);
+                    imageUrl = null;
+                }
+
+                if (previewUrl) {
+                    URL.revokeObjectURL(previewUrl);
+                    previewUrl = null;
+                }
+            }
+
+            function resetSelection() {
+
+                revision++;
+
+                destroyCropper();
+                releaseUrls();
+
+                coverFile.value = "";
+
+                coverImage.removeAttribute("src");
+                finalCoverPreview.removeAttribute("src");
+
+                cropConfirmed = false;
+                processing = false;
+
+                cropperSection.classList.add("d-none");
+                previewSection.classList.add("d-none");
+                removeCover.classList.add("d-none");
+
+                submitBook.disabled = false;
+
+                clearError();
+            }
+
+            function invalidateCrop() {
+
+                revision++;
+
+                cropConfirmed = false;
+                processing = false;
+
+                previewSection.classList.add("d-none");
+
+                submitBook.disabled = true;
+            }
+
+            coverFile.addEventListener("change", function () {
+
+                revision++;
+
+                destroyCropper();
+                releaseUrls();
+                clearError();
+
+                cropConfirmed = false;
+                processing = false;
+
+                previewSection.classList.add("d-none");
+                cropperSection.classList.add("d-none");
+                removeCover.classList.add("d-none");
+
+                const file = coverFile.files[0];
+
+                if (!file) {
+
+                    resetSelection();
+                    return;
+                }
+
+                const allowedTypes = [
+                    "image/png",
+                    "image/jpeg",
+                    "image/webp"
+                ];
+
+                if (!allowedTypes.includes(file.type)) {
+
+                    resetSelection();
+
+                    showError(
+                        "Selectează o imagine PNG, JPG, JPEG sau WEBP."
+                    );
+
+                    return;
+                }
+
+                if (file.size > 10 * 1024 * 1024) {
+
+                    resetSelection();
+
+                    showError(
+                        "Imaginea nu poate depăși 10 MB."
+                    );
+
+                    return;
+                }
+
+                submitBook.disabled = true;
+
+                imageUrl = URL.createObjectURL(file);
+
+                const currentRevision = revision;
+
+                coverImage.onload = function () {
+
+                    if (currentRevision !== revision) {
+                        return;
+                    }
+
+                    if (coverImage.naturalWidth > 8000 ||
+                        coverImage.naturalHeight > 8000 ||
+                        coverImage.naturalWidth *
+                        coverImage.naturalHeight > 25000000) {
+
+                        resetSelection();
+
+                        showError(
+                            "Rezoluția imaginii este prea mare."
+                        );
+
+                        return;
+                    }
+
+                    cropperSection.classList.remove("d-none");
+                    removeCover.classList.remove("d-none");
+
+                    cropper = new Cropper(coverImage, {
+
+                        aspectRatio: 2 / 3,
+                        viewMode: 1,
+                        dragMode: "move",
+                        autoCropArea: 1,
+                        responsive: true,
+                        background: false,
+                        movable: true,
+                        zoomable: true,
+                        rotatable: true,
+                        cropBoxMovable: true,
+                        cropBoxResizable: true,
+
+                        cropstart: function () {
+
+                            invalidateCrop();
+                        },
+
+                        zoom: function () {
+
+                            invalidateCrop();
+                        }
+                    });
+                };
+
+                coverImage.onerror = function () {
+
+                    if (currentRevision !== revision) {
+                        return;
+                    }
+
+                    resetSelection();
+
+                    showError(
+                        "Imaginea nu a putut fi deschisă."
+                    );
+                };
+
+                coverImage.src = imageUrl;
+            });
+
+            document.getElementById("zoomIn")
+                .addEventListener("click", function () {
+
+                    if (cropper) {
+                        invalidateCrop();
+                        cropper.zoom(0.1);
+                    }
+                });
+
+            document.getElementById("zoomOut")
+                .addEventListener("click", function () {
+
+                    if (cropper) {
+                        invalidateCrop();
+                        cropper.zoom(-0.1);
+                    }
+                });
+
+            document.getElementById("rotateLeft")
+                .addEventListener("click", function () {
+
+                    if (cropper) {
+                        invalidateCrop();
+                        cropper.rotate(-90);
+                    }
+                });
+
+            document.getElementById("rotateRight")
+                .addEventListener("click", function () {
+
+                    if (cropper) {
+                        invalidateCrop();
+                        cropper.rotate(90);
+                    }
+                });
+
+            document.getElementById("resetCrop")
+                .addEventListener("click", function () {
+
+                    if (cropper) {
+                        invalidateCrop();
+                        cropper.reset();
+                    }
+                });
+
+            document.getElementById("confirmCrop")
+                .addEventListener("click", function () {
+
+                    if (!cropper || processing) {
+                        return;
+                    }
+
+                    clearError();
+
+                    const currentRevision = ++revision;
+
+                    processing = true;
+                    cropConfirmed = false;
+
+                    submitBook.disabled = true;
+
+                    const canvas = cropper.getCroppedCanvas({
+
+                        width: 600,
+                        height: 900,
+                        fillColor: "#ffffff",
+                        imageSmoothingEnabled: true,
+                        imageSmoothingQuality: "high"
+                    });
+
+                    if (!canvas) {
+
+                        processing = false;
+
+                        showError(
+                            "Decuparea nu a putut fi realizată."
+                        );
+
+                        return;
+                    }
+
+                    canvas.toBlob(function (blob) {
+
+                        if (currentRevision !== revision) {
+                            return;
+                        }
+
+                        processing = false;
+
+                        if (!blob) {
+
+                            showError(
+                                "Coperta nu a putut fi procesată."
+                            );
+
+                            return;
+                        }
+
+                        const croppedFile = new File(
+                            [blob],
+                            "coperta.png",
+                            { type: "image/png" }
+                        );
+
+                        const dataTransfer = new DataTransfer();
+
+                        dataTransfer.items.add(croppedFile);
+
+                        coverFile.files = dataTransfer.files;
+
+                        if (previewUrl) {
+
+                            URL.revokeObjectURL(previewUrl);
+                        }
+
+                        previewUrl =
+                            URL.createObjectURL(blob);
+
+                        finalCoverPreview.src = previewUrl;
+
+                        previewSection.classList.remove("d-none");
+
+                        cropConfirmed = true;
+
+                        submitBook.disabled = false;
+
+                    }, "image/png");
+                });
+
+            removeCover.addEventListener("click", function () {
+
+                resetSelection();
+            });
+
+            bookForm.addEventListener("submit", function (event) {
+
+                if (processing ||
+                    (coverFile.files.length > 0 &&
+                        !cropConfirmed)) {
+
+                    event.preventDefault();
+
+                    showError(
+                        "Confirmă decuparea copertei înainte de salvare."
+                    );
+                }
+            });
+
+        });
+
+    </script>
 }

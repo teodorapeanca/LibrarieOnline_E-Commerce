@@ -53,6 +53,9 @@ namespace LibrarieOnline.Services
             existingBook.Description = book.Description;
             existingBook.ISBN = book.ISBN;
 
+            // Salvam coperta cartii.
+            existingBook.CoverImagePath = book.CoverImagePath;
+
             // Stocul existent ramane neschimbat.
 
             await _context.SaveChangesAsync();
@@ -83,7 +86,6 @@ namespace LibrarieOnline.Services
             if (book != null)
                 await _bookRepository.AddOrderWithItem(book);
         }
-
         // Reaprovizionare automata cu alocare FIFO.
         public async Task<bool> AddStock(int bookId, int quantity)
         {
@@ -233,7 +235,6 @@ namespace LibrarieOnline.Services
                 }
             }
         }
-
         // Actualizarea alarmelor de stoc.
         private async Task UpdateStockNotificationsAsync(
             Book book, int oldStock)

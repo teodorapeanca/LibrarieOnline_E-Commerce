@@ -17,7 +17,7 @@ else
     <div class="row">
         @foreach (var item in Model)
         {
-            var imagePath = LibrarieOnline.Services.BookImageHelper.GetImagePath(item.Book.Title);
+            var imagePath = LibrarieOnline.Services.BookImageHelper.GetImagePath(item.Book);
 
             <div class="col-md-4 mb-4">
                 <div class="card h-100 shadow-sm">
@@ -67,7 +67,6 @@ else
                         }
 
                     </div>
-
                     <div class="card-footer bg-white border-0">
                         <div class="d-flex flex-wrap gap-2">
 

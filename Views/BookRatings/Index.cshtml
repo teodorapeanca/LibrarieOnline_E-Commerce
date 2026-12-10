@@ -114,12 +114,11 @@
 
                 var imagePath =
                     LibrarieOnline.Services.BookImageHelper
-                    .GetImagePath(title);
+                    .GetImagePath(request.Book);
 
                 <div class="col-lg-4 col-md-6">
 
                     <div class="rating-card">
-
                         <form asp-controller="BookRatings"
                               asp-action="Dismiss"
                               method="post">

@@ -9,271 +9,270 @@
 }
 
 <style>
-    .book-home {
-        padding: 35px 20px 45px;
-        margin-bottom: 45px;
-        border-radius: 20px;
-        background: linear-gradient(135deg, #33231c, #78513a);
-        text-align: center;
-        color: white;
-        overflow: hidden;
-    }
+.book-home {
+padding: 35px 20px 45px;
+margin-bottom: 45px;
+border-radius: 20px;
+background: linear-gradient(135deg, #33231c, #78513a);
+text-align: center;
+color: white;
+overflow: hidden;
+}
 
-        .book-home h1 {
-            font-size: clamp(1.8rem, 4vw, 2.8rem);
-            font-weight: 700;
-            margin-bottom: 12px;
-        }
+.book-home h1 {
+font-size: clamp(1.8rem, 4vw, 2.8rem);
+font-weight: 700;
+margin-bottom: 12px;
+}
 
-        .book-home > p {
-            color: #f4e8dc;
-            margin-bottom: 30px;
-        }
+.book-home > p {
+color: #f4e8dc;
+margin-bottom: 30px;
+}
 
-    .book-stage {
-        max-width: 950px;
-        margin: auto;
-        perspective: 1800px;
-    }
+.book-stage {
+max-width: 950px;
+margin: auto;
+perspective: 1800px;
+}
 
-    .virtual-book {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        min-height: 440px;
-        position: relative;
-        border-radius: 12px;
-        box-shadow: 0 22px 45px rgba(0,0,0,.35);
-        transform-style: preserve-3d;
-    }
+.virtual-book {
+display: grid;
+grid-template-columns: 1fr 1fr;
+min-height: 440px;
+position: relative;
+border-radius: 12px;
+box-shadow: 0 22px 45px rgba(0,0,0,.35);
+transform-style: preserve-3d;
+}
 
-        .virtual-book::after {
-            content: "";
-            position: absolute;
-            z-index: 3;
-            top: 0;
-            bottom: 0;
-            left: 50%;
-            width: 18px;
-            transform: translateX(-50%);
-            background: linear-gradient( 90deg, rgba(70,40,20,.25), rgba(255,255,255,.15), rgba(70,40,20,.28) );
-            pointer-events: none;
-        }
+.virtual-book::after {
+content: "";
+position: absolute;
+z-index: 3;
+top: 0;
+bottom: 0;
+left: 50%;
+width: 18px;
+transform: translateX(-50%);
+background: linear-gradient(90deg, rgba(70,40,20,.25), rgba(255,255,255,.15), rgba(70,40,20,.28));
+pointer-events: none;
+}
 
-    .book-page {
-        position: relative;
-        background: #f9f0dc;
-        color: #3c2a1f;
-        padding: 24px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: space-between;
-        min-width: 0;
-        overflow: hidden;
-        box-shadow: inset 0 0 35px rgba(99,65,35,.12);
-    }
+.book-page {
+position: relative;
+background: #f9f0dc;
+color: #3c2a1f;
+padding: 24px;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: space-between;
+min-width: 0;
+overflow: hidden;
+box-shadow: inset 0 0 35px rgba(99,65,35,.12);
+}
 
-        .book-page:first-child {
-            border-radius: 12px 0 0 12px;
-            border-right: 1px solid #d4bfa0;
-        }
+.book-page:first-child {
+border-radius: 12px 0 0 12px;
+border-right: 1px solid #d4bfa0;
+}
 
-        .book-page:nth-child(2) {
-            border-radius: 0 12px 12px 0;
-        }
+.book-page:nth-child(2) {
+border-radius: 0 12px 12px 0;
+}
 
-        .book-page::before {
-            content: "";
-            position: absolute;
-            inset: 8px;
-            border: 1px solid rgba(125,89,55,.2);
-            pointer-events: none;
-        }
+.book-page::before {
+content: "";
+position: absolute;
+inset: 8px;
+border: 1px solid rgba(125,89,55,.2);
+pointer-events: none;
+}
 
-    .book-cover {
-        width: 100%;
-        height: 235px;
-        object-fit: contain;
-        filter: drop-shadow(0 7px 8px rgba(0,0,0,.25));
-        transition: transform .35s ease;
-    }
+.book-cover {
+width: 100%;
+height: 235px;
+object-fit: contain;
+filter: drop-shadow(0 7px 8px rgba(0,0,0,.25));
+transition: transform .35s ease;
+}
 
-    .book-page:hover .book-cover {
-        transform: scale(1.045);
-    }
+.book-page:hover .book-cover {
+transform: scale(1.045);
+}
 
-    .book-page h3 {
-        font-family: Georgia, serif;
-        font-weight: 700;
-        font-size: 1.35rem;
-        margin: 12px 0 6px;
-    }
+.book-page h3 {
+font-family: Georgia, serif;
+font-weight: 700;
+font-size: 1.35rem;
+margin: 12px 0 6px;
+}
 
-    .book-author {
-        font-size: .95rem;
-        color: #70533c;
-        margin-bottom: 5px;
-    }
+.book-author {
+font-size: .95rem;
+color: #70533c;
+margin-bottom: 5px;
+}
 
-    .book-price {
-        font-weight: 700;
-        color: #513522;
-        margin-bottom: 12px;
-    }
+.book-price {
+font-weight: 700;
+color: #513522;
+margin-bottom: 12px;
+}
 
-    .book-page-number {
-        color: #9a8065;
-        font-family: Georgia, serif;
-        font-size: .85rem;
-        margin-top: 12px;
-    }
+.book-page-number {
+color: #9a8065;
+font-family: Georgia, serif;
+font-size: .85rem;
+margin-top: 12px;
+}
 
-    .book-navigation {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 25px;
-        margin-top: 24px;
-    }
+.book-navigation {
+display: flex;
+justify-content: center;
+align-items: center;
+gap: 25px;
+margin-top: 24px;
+}
 
-    .book-nav-button {
-        border: 1px solid #e8cfa6;
-        border-radius: 50%;
-        width: 48px;
-        height: 48px;
-        background: #f9edcf;
-        color: #442c20;
-        font-size: 1.5rem;
-        cursor: pointer;
-        transition: transform .2s, background .2s;
-    }
+.book-nav-button {
+border: 1px solid #e8cfa6;
+border-radius: 50%;
+width: 48px;
+height: 48px;
+background: #f9edcf;
+color: #442c20;
+font-size: 1.5rem;
+cursor: pointer;
+transition: transform .2s, background .2s;
+}
 
-        .book-nav-button:hover:not(:disabled) {
-            background: #ffc107;
-            transform: scale(1.1);
-        }
+.book-nav-button:hover:not(:disabled) {
+background: #ffc107;
+transform: scale(1.1);
+}
 
-        .book-nav-button:disabled {
-            opacity: .35;
-            cursor: not-allowed;
-        }
+.book-nav-button:disabled {
+opacity: .35;
+cursor: not-allowed;
+}
 
-    .book-counter {
-        color: #f6e7d5;
-        font-size: .95rem;
-    }
+.book-counter {
+color: #f6e7d5;
+font-size: .95rem;
+}
 
-    .book-page.turn-next {
-        animation: turnNext .65s ease-in-out;
-        transform-origin: left center;
-    }
+.book-page.turn-next {
+animation: turnNext .65s ease-in-out;
+transform-origin: left center;
+}
 
-    .book-page.turn-back {
-        animation: turnBack .65s ease-in-out;
-        transform-origin: right center;
-    }
+.book-page.turn-back {
+animation: turnBack .65s ease-in-out;
+transform-origin: right center;
+}
 
-    @@keyframes turnNext {
-        0% {
-            transform: rotateY(0deg);
-            opacity: 1;
-        }
+@@keyframes turnNext {
+0% {
+transform: rotateY(0deg);
+opacity: 1;
+}
 
-        48% {
-            transform: rotateY(-75deg);
-            opacity: .45;
-        }
+48% {
+transform: rotateY(-75deg);
+opacity: .45;
+}
 
-        100% {
-            transform: rotateY(0deg);
-            opacity: 1;
-        }
-    }
+100% {
+transform: rotateY(0deg);
+opacity: 1;
+}
+}
 
-    @@keyframes turnBack {
-        0% {
-            transform: rotateY(0deg);
-            opacity: 1;
-        }
+@@keyframes turnBack {
+0% {
+transform: rotateY(0deg);
+opacity: 1;
+}
 
-        48% {
-            transform: rotateY(75deg);
-            opacity: .45;
-        }
+48% {
+transform: rotateY(75deg);
+opacity: .45;
+}
 
-        100% {
-            transform: rotateY(0deg);
-            opacity: 1;
-        }
-    }
+100% {
+transform: rotateY(0deg);
+opacity: 1;
+}
+}
 
-    .home-section-title {
-        font-weight: 700;
-        margin-bottom: 25px;
-        text-align: center;
-        color: #3b2922;
-    }
+.home-section-title {
+font-weight: 700;
+margin-bottom: 25px;
+text-align: center;
+color: #3b2922;
+}
 
-    .home-feature-card {
-        border: 1px solid #e7e0da;
-        border-radius: 14px;
-        padding: 30px 20px;
-        height: 100%;
-        background: #fff;
-        text-align: center;
-        box-shadow: 0 4px 12px rgba(0,0,0,.05);
-        transition: transform .3s, box-shadow .3s;
-    }
+.home-feature-card {
+border: 1px solid #e7e0da;
+border-radius: 14px;
+padding: 30px 20px;
+height: 100%;
+background: #fff;
+text-align: center;
+box-shadow: 0 4px 12px rgba(0,0,0,.05);
+transition: transform .3s, box-shadow .3s;
+}
 
-        .home-feature-card:hover {
-            transform: translateY(-7px);
-            box-shadow: 0 12px 25px rgba(65,40,20,.14);
-        }
+.home-feature-card:hover {
+transform: translateY(-7px);
+box-shadow: 0 12px 25px rgba(65,40,20,.14);
+}
 
-    .home-feature-icon {
-        font-size: 2.4rem;
-        margin-bottom: 15px;
-    }
+.home-feature-icon {
+font-size: 2.4rem;
+margin-bottom: 15px;
+}
 
-    .home-feature-card h4 {
-        font-size: 1.2rem;
-        font-weight: 600;
-        margin-bottom: 12px;
-    }
+.home-feature-card h4 {
+font-size: 1.2rem;
+font-weight: 600;
+margin-bottom: 12px;
+}
 
-    .home-feature-card p {
-        color: #666;
-        line-height: 1.7;
-    }
+.home-feature-card p {
+color: #666;
+line-height: 1.7;
+}
 
-    .home-category-card {
-        background: #f5f0ea;
-        border-radius: 14px;
-        padding: 30px 20px;
-        text-align: center;
-        height: 100%;
-        transition: transform .3s, box-shadow .3s;
-    }
+.home-category-card {
+background: #f5f0ea;
+border-radius: 14px;
+padding: 30px 20px;
+text-align: center;
+height: 100%;
+transition: transform .3s, box-shadow .3s;
+}
 
-        .home-category-card:hover {
-            transform: translateY(-7px);
-            box-shadow: 0 12px 25px rgba(65,40,20,.12);
-        }
+.home-category-card:hover {
+transform: translateY(-7px);
+box-shadow: 0 12px 25px rgba(65,40,20,.12);
+}
 
-        .home-category-card h4 {
-            font-weight: 600;
-            margin-bottom: 15px;
-        }
+.home-category-card h4 {
+font-weight: 600;
+margin-bottom: 15px;
+}
 
-    .home-bottom {
-        text-align: center;
-        padding: 45px 20px;
-        background: #f8f6f3;
-        border-radius: 15px;
-        margin-top: 45px;
-        margin-bottom: 30px;
-    }
-
+.home-bottom {
+text-align: center;
+padding: 45px 20px;
+background: #f8f6f3;
+border-radius: 15px;
+margin-top: 45px;
+margin-bottom: 30px;
+}
     @@media (max-width: 600px) {
         .book-home {
             padding: 25px 10px;
@@ -574,7 +573,6 @@
         Explorează catalogul complet
     </a>
 </section>
-
 <section class="mb-5">
     <h2 class="home-section-title">Personaje și gânduri printre pagini</h2>
     <div class="reading-showcase" aria-label="Citate despre lectură și personaje literare">
@@ -764,18 +762,17 @@
 
     }
 </section>
-
 @if (books.Any())
 {
     <script>
         document.addEventListener("DOMContentLoaded", function () {
 
             const books = [
-                                                                        @foreach (var book in books)
+                        @foreach (var book in books)
                 {
                     var imagePath =
                     LibrarieOnline.Services.BookImageHelper
-                    .GetImagePath(book.Title);
+                    .GetImagePath(book);
 
                     <text>
                         {
@@ -789,10 +786,10 @@
                             stock: @book.Stock,
                             cart: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("AddToCart", "Cos", new { id = book.BookId }))),
                             favorite: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Add", "Favorites", new { id = book.BookId })))
-                                                                                                                                    },
+                                        },
                     </text>
-                                                                        }
-                                                                    ];
+                        }
+                    ];
 
             let currentIndex = 0;
             let animating = false;
