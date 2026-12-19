@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = "Evaluarea cărților";
     var requests = Model.ToList();
+
+    bool isUser = User.IsInRole("User");
 }
 
 <style>
@@ -89,18 +91,21 @@
 
 <section class="rating-page">
 
-    <h1 class="text-center mb-3">
+    <h1 class="text-center mb-3"
+        id="ratingPageTitle">
         Evaluează cărțile cumpărate
     </h1>
 
-    <p class="text-center text-muted mb-4">
+    <p class="text-center text-muted mb-4"
+       id="ratingPageDescription">
         Evaluările tale ne ajută să îți oferim
         recomandări potrivite preferințelor tale.
     </p>
 
     @if (requests.Any())
     {
-        <p class="text-center mb-4">
+        <p class="text-center mb-4"
+           id="ratingRequestsCount">
             Solicitări de evaluare restante:
             <strong>@requests.Count</strong>
         </p>
@@ -118,7 +123,9 @@
 
                 <div class="col-lg-4 col-md-6">
 
-                    <div class="rating-card">
+                    <div class="rating-card"
+                         data-title="@title">
+
                         <form asp-controller="BookRatings"
                               asp-action="Dismiss"
                               method="post">
@@ -146,11 +153,13 @@
                              class="rating-cover"
                              alt="@title" />
 
-                        <p class="text-muted mb-2">
+                        <p class="text-muted mb-2 rating-instruction">
                             Oferă o notă cărții
                         </p>
 
-                        <h5 class="mb-3">@title</h5>
+                        <h5 class="mb-3 rating-book-title">
+                            @title
+                        </h5>
 
                         <form asp-controller="BookRatings"
                               asp-action="Rate"
@@ -192,7 +201,8 @@
     }
     else
     {
-        <div class="alert alert-light text-center">
+        <div class="alert alert-light text-center"
+             id="ratingRequestsEmpty">
             Nu ai solicitări de evaluare restante.
         </div>
     }
@@ -201,6 +211,7 @@
 
         <a asp-controller="Home"
            asp-action="Index"
+           id="ratingBackHome"
            class="btn btn-outline-dark">
             Înapoi la pagina principală
         </a>
@@ -208,3 +219,206 @@
     </div>
 
 </section>
+
+@* ACCESIBILITATE AUDIO EVALUARI - EXCLUSIV USER *@
+
+@if (isUser)
+{
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            function cleanText(text) {
+
+                return (text || "")
+                    .replace(/\s+/g, " ")
+                    .trim();
+            }
+
+            function configureAudio(element, text) {
+
+                if (!element || !cleanText(text)) {
+                    return;
+                }
+
+                element.setAttribute(
+                    "data-audio",
+                    cleanText(text)
+                );
+
+                if (!element.matches("a, button, input")) {
+
+                    element.setAttribute("tabindex", "0");
+                }
+            }
+
+            // Titlul paginii.
+            configureAudio(
+                document.getElementById("ratingPageTitle"),
+                "Evaluează cărțile cumpărate."
+            );
+
+            // Descrierea paginii.
+            configureAudio(
+                document.getElementById("ratingPageDescription"),
+                "Evaluările tale ne ajută să îți oferim " +
+                "recomandări potrivite preferințelor tale."
+            );
+
+            // Numarul solicitarilor restante.
+            const requestsCount = document.getElementById(
+                "ratingRequestsCount"
+            );
+
+            if (requestsCount) {
+
+                const countElement = requestsCount.querySelector(
+                    "strong"
+                );
+
+                if (countElement) {
+
+                    const count = Number(
+                        cleanText(countElement.textContent)
+                    );
+
+                    const message = count === 1
+
+                        ? "Ai o solicitare de evaluare restantă."
+
+                        : "Ai " + count +
+                        " solicitări de evaluare restante.";
+
+                    configureAudio(
+                        requestsCount,
+                        message
+                    );
+                }
+            }
+
+            // Mesajul pentru lipsa solicitarilor.
+            configureAudio(
+                document.getElementById("ratingRequestsEmpty"),
+                "Nu ai solicitări de evaluare restante."
+            );
+
+            // Configurarea fiecarei carti.
+            document.querySelectorAll(".rating-card")
+                .forEach(function (card) {
+
+                    const title =
+                        card.dataset.title ||
+                        "Carte necunoscută";
+
+                    const cover = card.querySelector(
+                        ".rating-cover"
+                    );
+
+                    const titleElement = card.querySelector(
+                        ".rating-book-title"
+                    );
+
+                    const instruction = card.querySelector(
+                        ".rating-instruction"
+                    );
+
+                    const dismissButton = card.querySelector(
+                        ".rating-dismiss"
+                    );
+
+                    // Citirea informatiilor la coperta.
+                    configureAudio(
+                        cover,
+                        "Cartea " + title +
+                        ". Această carte așteaptă evaluarea ta. " +
+                        "Poți acorda o notă de la una la cinci stele."
+                    );
+
+                    // Citirea titlului.
+                    configureAudio(
+                        titleElement,
+                        "Titlul cărții este " +
+                        title + "."
+                    );
+
+                    // Instructiunile de evaluare.
+                    configureAudio(
+                        instruction,
+                        "Oferă o notă cărții " +
+                        title +
+                        ". Alege între una și cinci stele."
+                    );
+
+                    // Eliminarea solicitarii.
+                    configureAudio(
+                        dismissButton,
+                        "Elimină solicitarea de evaluare " +
+                        "pentru cartea " + title +
+                        ", fără să acorzi o notă."
+                    );
+
+                    // Citirea fiecarei stele.
+                    card.querySelectorAll(".rating-star")
+                        .forEach(function (starButton) {
+
+                            const rating = Number(
+                                starButton.value
+                            );
+
+                            let ratingText = "";
+
+                            switch (rating) {
+
+                                case 1:
+                                    ratingText = "o stea";
+                                    break;
+
+                                case 2:
+                                    ratingText = "două stele";
+                                    break;
+
+                                case 3:
+                                    ratingText = "trei stele";
+                                    break;
+
+                                case 4:
+                                    ratingText = "patru stele";
+                                    break;
+
+                                case 5:
+                                    ratingText = "cinci stele";
+                                    break;
+
+                                default:
+                                    return;
+                            }
+
+                            configureAudio(
+                                starButton,
+                                "Acordă " + ratingText +
+                                " din cinci cărții " +
+                                title + "."
+                            );
+                        });
+                });
+
+            // Revenirea la pagina principala.
+            configureAudio(
+                document.getElementById("ratingBackHome"),
+                "Înapoi la pagina principală."
+            );
+
+            // Pronuntarea meniului Acasa.
+            document.querySelectorAll(".navbar .nav-link")
+                .forEach(function (link) {
+
+                    if (cleanText(link.textContent) === "Acasă") {
+
+                        configureAudio(
+                            link,
+                            "Pagina de acasă."
+                        );
+                    }
+                });
+        });
+    </script>
+}

@@ -2,24 +2,28 @@
 
 @{
     ViewData["Title"] = "Istoricul comenzilor tale";
+
+    bool isUser = User.IsInRole("User");
 }
 
-<h1 class="mb-4">Istoricul comenzilor tale</h1>
+<h1 class="mb-4" id="ordersTitle">
+    Istoricul comenzilor tale
+</h1>
 
-<p class="text-muted mb-4">
+<p class="text-muted mb-4" id="ordersDescription">
     Aici poți vedea toate comenzile pe care le-ai finalizat.
 </p>
 
 @if (TempData["Success"] != null)
 {
-    <div class="alert alert-success">
+    <div class="alert alert-success" id="ordersSuccess">
         @TempData["Success"]
     </div>
 }
 
 @if (!Model.Any())
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" id="ordersEmpty">
         Nu ai finalizat încă nicio comandă.
     </div>
 
@@ -36,28 +40,31 @@ else
         var hasPendingPreorders =
             order.OrderItems.Any(item => item.PendingQuantity > 0);
 
-        <div class="card shadow-sm mb-4">
+        <div class="card shadow-sm mb-4 order-card"
+             data-order-id="@order.OrderId">
 
             <div class="card-header bg-light">
                 <div class="d-flex justify-content-between flex-wrap gap-2">
 
-                    <strong>
+                    <strong class="order-number">
                         Comanda #@order.OrderId
                     </strong>
 
-                    <span>
+                    <span class="order-date"
+                          data-date="@order.OrderDate.ToLocalTime().ToString("dd.MM.yyyy")"
+                          data-time="@order.OrderDate.ToLocalTime().ToString("HH:mm")">
                         Data: @order.OrderDate.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
                     </span>
 
                     @if (hasPendingPreorders)
                     {
-                        <span class="badge bg-warning text-dark">
+                        <span class="badge bg-warning text-dark order-status">
                             Precomandă
                         </span>
                     }
                     else
                     {
-                        <span class="badge bg-success">
+                        <span class="badge bg-success order-status">
                             În procesare
                         </span>
                     }
@@ -83,31 +90,34 @@ else
                         <tbody>
                             @foreach (var item in order.OrderItems)
                             {
-                                <tr>
-                                    <td>
+                                <tr class="order-book"
+                                    data-title="@(item.Book?.Title ?? "Carte indisponibilă")"
+                                    data-pending="@item.PendingQuantity">
+
+                                    <td class="order-book-title">
                                         @(item.Book?.Title ?? "Carte indisponibilă")
                                     </td>
 
-                                    <td>
+                                    <td class="order-book-price">
                                         @item.UnitPrice.ToString("0.00") RON
                                     </td>
 
-                                    <td>
+                                    <td class="order-book-quantity">
                                         @item.Quantity
                                     </td>
 
-                                    <td>
+                                    <td class="order-book-total">
                                         @((item.Quantity * item.UnitPrice).ToString("0.00")) RON
                                     </td>
 
-                                    <td>
+                                    <td class="order-book-status">
                                         @if (item.PendingQuantity > 0)
                                         {
                                             <span class="badge bg-warning text-dark">
                                                 Precomandă
                                             </span>
 
-                                            <div class="small text-muted mt-1">
+                                            <div class="small text-muted mt-1 order-book-pending">
                                                 @item.PendingQuantity exemplar(e)
                                                 în așteptare
                                             </div>
@@ -127,7 +137,7 @@ else
                 </div>
 
                 <div class="text-end mt-3">
-                    <h5 class="fw-bold">
+                    <h5 class="fw-bold order-total">
                         Total comandă:
                         @order.TotalAmount.ToString("0.00") RON
                     </h5>
@@ -142,4 +152,396 @@ else
        class="btn btn-outline-primary mt-2">
         Înapoi la catalog
     </a>
+}
+@* ACCESIBILITATE AUDIO COMENZI - EXCLUSIV USER *@
+
+@if (isUser)
+{
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            function cleanText(text) {
+
+                return (text || "")
+                    .replace(/\s+/g, " ")
+                    .trim();
+            }
+
+            function configureAudio(element, text) {
+
+                if (!element || !cleanText(text)) {
+                    return;
+                }
+
+                element.setAttribute(
+                    "data-audio",
+                    cleanText(text)
+                );
+
+                if (!element.matches("a, button, input")) {
+
+                    element.setAttribute("tabindex", "0");
+                }
+            }
+
+            function formatAudioPrice(text) {
+
+                return text.replace(
+                    /(\d+)(?:[.,](\d{1,2}))?\s*RON/gi,
+                    function (_, whole, fraction) {
+
+                        const lei = Number(whole);
+
+                        const bani = Number(
+                            (fraction || "").padEnd(2, "0")
+                        );
+
+                        let result = lei === 1
+                            ? "un leu"
+                            : lei + " lei";
+
+                        if (bani > 0) {
+
+                            result += bani === 1
+                                ? " și un ban"
+                                : " și " + bani + " bani";
+                        }
+
+                        return result;
+                    }
+                );
+            }
+
+            function formatAudioDate(date, time) {
+
+                const months = [
+                    "ianuarie",
+                    "februarie",
+                    "martie",
+                    "aprilie",
+                    "mai",
+                    "iunie",
+                    "iulie",
+                    "august",
+                    "septembrie",
+                    "octombrie",
+                    "noiembrie",
+                    "decembrie"
+                ];
+
+                const parts = date.split(".");
+                const timeParts = time.split(":");
+
+                if (parts.length !== 3 ||
+                    timeParts.length !== 2) {
+
+                    return date + ", ora " + time;
+                }
+
+                const day = Number(parts[0]);
+                const month = months[Number(parts[1]) - 1];
+                const year = Number(parts[2]);
+
+                const hour = Number(timeParts[0]);
+                const minute = Number(timeParts[1]);
+
+                let result =
+                    day + " " +
+                    month + " " +
+                    year + ", ora " +
+                    hour;
+
+                if (minute > 0) {
+
+                    result += minute === 1
+                        ? " și un minut"
+                        : " și " + minute + " minute";
+                }
+
+                return result;
+            }
+
+            function formatQuantity(quantity) {
+
+                return quantity === 1
+                    ? "un exemplar"
+                    : quantity + " exemplare";
+            }
+
+            // Titlul paginii.
+            configureAudio(
+                document.getElementById("ordersTitle"),
+                "Istoricul comenzilor tale."
+            );
+
+            // Descrierea paginii.
+            configureAudio(
+                document.getElementById("ordersDescription"),
+                "Aici poți vedea toate comenzile pe care le-ai finalizat."
+            );
+
+            // Mesajele de confirmare.
+            const success = document.getElementById(
+                "ordersSuccess"
+            );
+
+            if (success) {
+
+                configureAudio(
+                    success,
+                    success.textContent
+                );
+            }
+
+            // Mesajul pentru istoricul gol.
+            configureAudio(
+                document.getElementById("ordersEmpty"),
+                "Nu ai finalizat încă nicio comandă."
+            );
+
+            // Configurarea fiecarei comenzi.
+            document.querySelectorAll(".order-card")
+                .forEach(function (order) {
+
+                    const orderId = order.dataset.orderId;
+
+                    const numberElement = order.querySelector(
+                        ".order-number"
+                    );
+
+                    const dateElement = order.querySelector(
+                        ".order-date"
+                    );
+
+                    const statusElement = order.querySelector(
+                        ".order-status"
+                    );
+
+                    const totalElement = order.querySelector(
+                        ".order-total"
+                    );
+
+                    // Numarul comenzii.
+                    configureAudio(
+                        numberElement,
+                        "Comanda cu numărul " + orderId + "."
+                    );
+
+                    // Data si ora comenzii.
+                    if (dateElement) {
+
+                        configureAudio(
+                            dateElement,
+                            "Comanda a fost plasată pe data de " +
+                            formatAudioDate(
+                                dateElement.dataset.date,
+                                dateElement.dataset.time
+                            ) + "."
+                        );
+                    }
+
+                    // Statusul general al comenzii.
+                    if (statusElement) {
+
+                        const status = cleanText(
+                            statusElement.textContent
+                        );
+
+                        configureAudio(
+                            statusElement,
+
+                            status.includes("Precomandă")
+
+                                ? "Comanda cu numărul " +
+                                orderId +
+                                " conține exemplare aflate în așteptare."
+
+                                : "Comanda cu numărul " +
+                                orderId +
+                                " este în procesare."
+                        );
+                    }
+
+                    // Antetul tabelului.
+                    order.querySelectorAll("th")
+                        .forEach(function (header) {
+
+                            configureAudio(
+                                header,
+                                header.textContent
+                            );
+                        });
+                    // Cartile din fiecare comanda.
+                    order.querySelectorAll(".order-book")
+                        .forEach(function (book) {
+
+                            const title =
+                                book.dataset.title ||
+                                "Carte indisponibilă";
+
+                            const pending = Number(
+                                book.dataset.pending || 0
+                            );
+
+                            const titleElement = book.querySelector(
+                                ".order-book-title"
+                            );
+
+                            const priceElement = book.querySelector(
+                                ".order-book-price"
+                            );
+
+                            const quantityElement = book.querySelector(
+                                ".order-book-quantity"
+                            );
+
+                            const bookTotal = book.querySelector(
+                                ".order-book-total"
+                            );
+
+                            const bookStatus = book.querySelector(
+                                ".order-book-status .badge"
+                            );
+
+                            const pendingElement = book.querySelector(
+                                ".order-book-pending"
+                            );
+
+                            // Titlul cartii.
+                            configureAudio(
+                                titleElement,
+                                "Titlul cărții este " +
+                                title + "."
+                            );
+
+                            // Pretul unitar.
+                            if (priceElement) {
+
+                                configureAudio(
+                                    priceElement,
+                                    "Prețul unui exemplar din cartea " +
+                                    title + " este de " +
+                                    formatAudioPrice(
+                                        cleanText(priceElement.textContent)
+                                    ) + "."
+                                );
+                            }
+
+                            // Cantitatea comandata.
+                            if (quantityElement) {
+
+                                const quantity = Number(
+                                    cleanText(
+                                        quantityElement.textContent
+                                    )
+                                );
+
+                                configureAudio(
+                                    quantityElement,
+                                    "Ai comandat " +
+                                    formatQuantity(quantity) +
+                                    " din cartea " +
+                                    title + "."
+                                );
+                            }
+
+                            // Totalul pentru fiecare carte.
+                            if (bookTotal) {
+
+                                configureAudio(
+                                    bookTotal,
+                                    "Totalul pentru cartea " +
+                                    title + " este de " +
+                                    formatAudioPrice(
+                                        cleanText(bookTotal.textContent)
+                                    ) + "."
+                                );
+                            }
+
+                            // Statusul cartii.
+                            const statusAudioText = pending > 0
+
+                                ? "Ai comandat această carte prin precomandă."
+
+                                : "Cartea " + title +
+                                " este în procesare.";
+
+                            // Citirea etichetei colorate.
+                            configureAudio(
+                                bookStatus,
+                                statusAudioText
+                            );
+
+                            // Citirea intregii celule de status.
+                            configureAudio(
+                                book.querySelector(".order-book-status"),
+                                statusAudioText
+                            );
+
+                            // Exemplarele aflate in asteptare.
+                            if (pending > 0) {
+
+                                configureAudio(
+                                    pendingElement,
+                                    "Din cartea " +
+                                    title +
+                                    " ai " +
+                                    formatQuantity(pending) +
+                                    " în așteptare."
+                                );
+                            }
+                        });
+
+                    // Totalul comenzii.
+                    if (totalElement) {
+
+                        const totalText =
+                            cleanText(totalElement.textContent)
+                                .replace(/^Total comandă:\s*/i, "");
+
+                        configureAudio(
+                            totalElement,
+                            "Valoarea totală a comenzii cu numărul " +
+                            orderId + " este de " +
+                            formatAudioPrice(totalText) + "."
+                        );
+                    }
+                });
+
+            // Revenirea la catalog.
+            document.querySelectorAll("main a")
+                .forEach(function (link) {
+
+                    const text = cleanText(link.textContent);
+
+                    if (text === "Explorează catalogul") {
+
+                        configureAudio(
+                            link,
+                            "Explorează catalogul de cărți."
+                        );
+
+                    } else if (text === "Înapoi la catalog") {
+
+                        configureAudio(
+                            link,
+                            "Înapoi la catalogul de cărți."
+                        );
+                    }
+                });
+
+            // Pronuntarea meniului Acasa.
+            document.querySelectorAll(".navbar .nav-link")
+                .forEach(function (link) {
+
+                    if (cleanText(link.textContent) === "Acasă") {
+
+                        configureAudio(
+                            link,
+                            "Pagina de acasă."
+                        );
+                    }
+                });
+        });
+    </script>
 }

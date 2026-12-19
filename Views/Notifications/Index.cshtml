@@ -5,6 +5,7 @@
 
     var unreadCount = Model.Count(n => !n.IsRead);
     var isAdmin = User.IsInRole("Admin");
+    var isUser = User.IsInRole("User");
 
     var romaniaTimeZone =
         TimeZoneInfo.FindSystemTimeZoneById("Europe/Bucharest");
@@ -14,7 +15,8 @@
 
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
 
-        <h2 class="mb-0">
+        <h2 class="mb-0"
+            id="notificationsTitle">
             🔔 Notificările mele
         </h2>
 
@@ -27,9 +29,11 @@
                 @Html.AntiForgeryToken()
 
                 <button type="submit"
+                        id="markAllNotifications"
                         class="btn btn-outline-primary">
                     Marchează toate ca citite
                 </button>
+
             </form>
         }
 
@@ -37,7 +41,8 @@
 
     @if (!Model.Any())
     {
-        <div class="alert alert-info">
+        <div class="alert alert-info"
+             id="notificationsEmpty">
             Nu ai notificări momentan.
         </div>
     }
@@ -62,8 +67,9 @@
                         DateTimeKind.Utc),
                     romaniaTimeZone);
 
-            <div class="card mb-3 shadow-sm
-                @(notification.IsRead ? "" : "border-primary")">
+            <div class="card mb-3 shadow-sm notification-card
+                @(notification.IsRead ? "" : "border-primary")"
+                 data-read="@(notification.IsRead ? "true" : "false")">
 
                 <div class="card-body">
 
@@ -110,11 +116,13 @@
                                 }
                             }
 
-                            <p class="mb-2">
+                            <p class="mb-2 notification-message">
                                 @notification.Message
                             </p>
 
-                            <small class="text-muted">
+                            <small class="text-muted notification-date"
+                                   data-date="@notificationDate.ToString("dd.MM.yyyy")"
+                                   data-time="@notificationDate.ToString("HH:mm")">
                                 @notificationDate.ToString(
                                     "dd.MM.yyyy, 'ora' HH:mm")
                             </small>
@@ -163,7 +171,7 @@
                                            value="@notification.NotificationId" />
 
                                     <button type="submit"
-                                            class="btn btn-sm btn-outline-success">
+                                            class="btn btn-sm btn-outline-success notification-mark-read">
                                         Marchează citită
                                     </button>
 
@@ -181,3 +189,241 @@
     }
 
 </div>
+
+@* ACCESIBILITATE AUDIO NOTIFICARI - EXCLUSIV USER *@
+
+@if (isUser)
+{
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            function cleanText(text) {
+
+                return (text || "")
+                    .replace(/✓/g, "")
+                    .replace(/\s+/g, " ")
+                    .trim();
+            }
+
+            function configureAudio(element, text) {
+
+                if (!element || !cleanText(text)) {
+                    return;
+                }
+
+                element.setAttribute(
+                    "data-audio",
+                    cleanText(text)
+                );
+
+                if (!element.matches("a, button, input")) {
+
+                    element.setAttribute("tabindex", "0");
+                }
+            }
+
+            function formatAudioDate(date, time) {
+
+                const months = [
+                    "ianuarie",
+                    "februarie",
+                    "martie",
+                    "aprilie",
+                    "mai",
+                    "iunie",
+                    "iulie",
+                    "august",
+                    "septembrie",
+                    "octombrie",
+                    "noiembrie",
+                    "decembrie"
+                ];
+
+                const parts = date.split(".");
+                const timeParts = time.split(":");
+
+                if (parts.length !== 3 ||
+                    timeParts.length !== 2) {
+
+                    return date + ", ora " + time;
+                }
+
+                const day = Number(parts[0]);
+                const month = months[Number(parts[1]) - 1];
+                const year = Number(parts[2]);
+
+                const hour = Number(timeParts[0]);
+                const minute = Number(timeParts[1]);
+
+                let result =
+                    day + " " +
+                    month + " " +
+                    year + ", ora " +
+                    hour;
+
+                if (minute > 0) {
+
+                    result += minute === 1
+                        ? " și un minut"
+                        : " și " + minute + " de minute";
+
+                    if (minute < 20 && minute > 1) {
+
+                        result =
+                            day + " " +
+                            month + " " +
+                            year + ", ora " +
+                            hour + " și " +
+                            minute + " minute";
+                    }
+                }
+
+                return result;
+            }
+
+            // Titlul paginii si numarul notificarilor necitite.
+            const unreadCount = @unreadCount;
+
+            let titleText = "Notificările mele. ";
+
+            if (unreadCount === 0) {
+
+                titleText +=
+                    "Nu ai notificări necitite.";
+
+            } else if (unreadCount === 1) {
+
+                titleText +=
+                    "Ai o notificare necitită.";
+
+            } else {
+
+                titleText +=
+                    "Ai " + unreadCount +
+                    " notificări necitite.";
+            }
+
+            configureAudio(
+                document.getElementById("notificationsTitle"),
+                titleText
+            );
+
+            // Marcarea tuturor notificarilor ca citite.
+            configureAudio(
+                document.getElementById("markAllNotifications"),
+                "Marchează toate notificările ca fiind citite."
+            );
+
+            // Mesajul pentru lista goala.
+            configureAudio(
+                document.getElementById("notificationsEmpty"),
+                "Nu ai notificări momentan."
+            );
+
+            // Configurarea fiecarei notificari.
+            document.querySelectorAll(".notification-card")
+                .forEach(function (notification) {
+
+                    const isRead =
+                        notification.dataset.read === "true";
+
+                    const message = notification.querySelector(
+                        ".notification-message"
+                    );
+
+                    const date = notification.querySelector(
+                        ".notification-date"
+                    );
+
+                    const markReadButton = notification.querySelector(
+                        ".notification-mark-read"
+                    );
+
+                    // Citirea continutului notificarii.
+                    if (message) {
+
+                        const status = isRead
+
+                            ? "Notificare citită. "
+
+                            : "Notificare nouă. ";
+
+                        configureAudio(
+                            message,
+                            status +
+                            cleanText(message.textContent)
+                        );
+                    }
+
+                    // Citirea datei si orei.
+                    if (date) {
+
+                        configureAudio(
+                            date,
+                            "Notificare primită pe data de " +
+                            formatAudioDate(
+                                date.dataset.date,
+                                date.dataset.time
+                            ) + "."
+                        );
+                    }
+
+                    // Citirea etichetelor de stare.
+                    notification.querySelectorAll(".badge")
+                        .forEach(function (badge) {
+
+                            const text = cleanText(
+                                badge.textContent
+                            );
+
+                            let spokenText = text;
+
+                            if (text === "Nouă") {
+
+                                spokenText =
+                                    "Această notificare nu a fost încă citită.";
+
+                            } else if (text === "Rezolvată") {
+
+                                spokenText =
+                                    "Această notificare a fost rezolvată.";
+
+                            } else if (text === "Alarmă stoc") {
+
+                                spokenText =
+                                    "Alarmă privind stocul unei cărți.";
+
+                            } else if (text === "Precomandă nouă") {
+
+                                spokenText =
+                                    "Notificare privind o precomandă nouă.";
+                            }
+
+                            configureAudio(
+                                badge,
+                                spokenText
+                            );
+                        });
+
+                    // Marcarea unei notificari ca citita.
+                    configureAudio(
+                        markReadButton,
+                        "Marchează această notificare ca fiind citită."
+                    );
+                });
+
+            // Pronuntarea meniului Acasa.
+            document.querySelectorAll(".navbar .nav-link")
+                .forEach(function (link) {
+
+                    if (cleanText(link.textContent) === "Acasă") {
+
+                        configureAudio(
+                            link,
+                            "Pagina de acasă."
+                        );
+                    }
+                });
+        });
+    </script>
+}

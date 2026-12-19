@@ -67,6 +67,20 @@ namespace LibrarieOnline.Controllers
                 }
             }
 
+            // Informatii pentru confirmarea vocala.
+
+            ViewBag.AudioAddedBookId =
+                TempData["AudioAddedBookId"];
+
+            ViewBag.AudioAddedBookTitle =
+                TempData["AudioAddedBookTitle"];
+
+            ViewBag.AudioAddedBookQuantity =
+                TempData["AudioAddedBookQuantity"];
+
+            ViewBag.AudioAddedBookIsPreorder =
+                TempData["AudioAddedBookIsPreorder"];
+
             return View(cartItems);
         }
 
@@ -100,6 +114,19 @@ namespace LibrarieOnline.Controllers
             }
 
             await _context.SaveChangesAsync();
+
+            // Confirmarea audio este pregatita numai
+            // dupa salvarea cu succes in baza de date.
+
+            TempData["AudioAddedBookId"] = book.BookId;
+
+            TempData["AudioAddedBookTitle"] = book.Title;
+
+            TempData["AudioAddedBookQuantity"] =
+                cartItem.Quantity;
+
+            TempData["AudioAddedBookIsPreorder"] =
+                cartItem.Quantity > Math.Max(0, book.Stock);
 
             return RedirectToAction(nameof(Index));
         }
@@ -139,7 +166,6 @@ namespace LibrarieOnline.Controllers
 
             return RedirectToAction(nameof(Index));
         }
-
         [HttpGet]
         public async Task<IActionResult> Checkout()
         {
@@ -185,10 +211,11 @@ namespace LibrarieOnline.Controllers
 
             return View(model);
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> FinalizeazaComanda(
-    CheckoutViewModel model)
+            CheckoutViewModel model)
         {
             model.DeliveryMethod = model.DeliveryMethod?.Trim() ?? "";
             model.DeliveryAddress = model.DeliveryAddress?.Trim() ?? "";
@@ -259,6 +286,7 @@ namespace LibrarieOnline.Controllers
                 customer?.Email ?? "Utilizator necunoscut";
 
             // Verificam reducerile inainte de orice modificare a stocului.
+
             decimal subtotal = 0;
 
             foreach (var cartItem in cartItems)
@@ -295,7 +323,6 @@ namespace LibrarieOnline.Controllers
 
                 return View("Checkout", model);
             }
-
             foreach (var cartItem in cartItems)
             {
                 var book = await _context.Books
@@ -329,6 +356,7 @@ namespace LibrarieOnline.Controllers
                 book.Stock = checked(book.Stock - cartItem.Quantity);
 
                 // Inchidem alarmele vechi cand starea se schimba.
+
                 if (book.Stock != 0 || oldStock != 0)
                 {
                     var previousAlerts = await _context.Notifications
@@ -340,7 +368,9 @@ namespace LibrarieOnline.Controllers
                     foreach (var notification in previousAlerts)
                         notification.IsResolved = true;
                 }
+
                 // TIP 1: Alarma de stoc, exclusiv la zero.
+
                 if (oldStock > 0 && book.Stock == 0)
                 {
                     foreach (var admin in admins)
@@ -360,6 +390,7 @@ namespace LibrarieOnline.Controllers
                 }
 
                 // TIP 2: Notificare de precomanda.
+
                 if (pendingQuantity > 0)
                 {
                     foreach (var admin in admins)
@@ -385,6 +416,7 @@ namespace LibrarieOnline.Controllers
             }
 
             // Salvam reducerea calculata de serviciul de reduceri.
+
             var appliedOffer = model.AvailableOffers.FirstOrDefault(
                 o => o.DiscountId == model.AppliedDiscountId);
 
@@ -401,6 +433,7 @@ namespace LibrarieOnline.Controllers
                 : "La livrare";
 
             // Solicitari de evaluare pentru cartile acoperite din stoc.
+
             foreach (var item in order.OrderItems)
             {
                 if (item.Quantity > item.PendingQuantity)
@@ -427,9 +460,8 @@ namespace LibrarieOnline.Controllers
 
             return RedirectToAction(nameof(Index));
         }
-
         private async Task RecalculateCheckoutTotals(
-            CheckoutViewModel model)
+    CheckoutViewModel model)
         {
             var userId = GetUserId();
 
@@ -458,7 +490,9 @@ namespace LibrarieOnline.Controllers
                 cartItems.Sum(c => c.Quantity),
                 customer?.Email);
         }
+
         // Obtinem ofertele disponibile si calculam reducerea.
+
         private async Task PopulateDiscountsAsync(
             CheckoutViewModel model,
             decimal subtotal,
@@ -466,10 +500,10 @@ namespace LibrarieOnline.Controllers
             string? email)
         {
             var bestOffer =
-    await _discountService.GetBestAvailableOfferAsync(
-        subtotal,
-        quantity,
-        email);
+                await _discountService.GetBestAvailableOfferAsync(
+                    subtotal,
+                    quantity,
+                    email);
 
             var offers = new List<Discount>();
 
@@ -540,6 +574,7 @@ namespace LibrarieOnline.Controllers
         }
 
         // Previzualizarea reducerii fara plasarea comenzii.
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> PreviewDiscount(

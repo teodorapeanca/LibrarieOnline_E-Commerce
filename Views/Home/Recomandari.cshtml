@@ -10,6 +10,8 @@
 
     string? error =
         ViewBag.RecommendationError as string;
+
+    bool isUser = User.IsInRole("User");
 }
 
 <style>
@@ -99,15 +101,17 @@
             color: white;
         }
 </style>
+
 <section class="recommendations-page">
 
     <div class="text-center mb-4">
 
-        <h1 class="recommendations-title mb-3">
+        <h1 class="recommendations-title mb-3"
+            id="recommendationsTitle">
             Recomandările noastre pentru tine
         </h1>
 
-        <p class="lead">
+        <p class="lead" id="recommendationsSubtitle">
             Descoperă cărți potrivite preferințelor tale literare.
         </p>
 
@@ -196,7 +200,7 @@
     {
         <div class="text-center mb-4">
 
-            <p>
+            <p id="recommendationsCount">
                 Cărți selectate pentru tine:
                 <strong>@books.Count</strong>
             </p>
@@ -221,7 +225,11 @@
 
                 <div class="col-lg-4 col-md-6">
 
-                    <div class="recommendation-card">
+                    <div class="recommendation-card"
+                         data-book-title="@book.Title"
+                         data-book-author="@(book.Author?.Name ?? "Autor necunoscut")"
+                         data-book-category="@(book.Category?.Name ?? "Categorie necunoscută")">
+
                         <img src="@imagePath"
                              alt="@book.Title"
                              class="recommendation-cover" />
@@ -234,7 +242,7 @@
                             @(book.Author?.Name ?? "Autor necunoscut")
                         </p>
 
-                        <p class="text-muted">
+                        <p class="text-muted recommendation-category">
 
                             @(book.Category?.Name ?? "Categorie necunoscută")
 
@@ -250,13 +258,13 @@
 
                         @if (book.Stock > 0)
                         {
-                            <p class="text-success fw-semibold">
+                            <p class="text-success fw-semibold recommendation-stock">
                                 Disponibilă în stoc
                             </p>
                         }
                         else
                         {
-                            <p class="text-warning fw-semibold">
+                            <p class="text-warning fw-semibold recommendation-stock">
                                 Disponibilă pentru precomandă
                             </p>
                         }
@@ -264,6 +272,7 @@
                         <a asp-controller="Catalog"
                            asp-action="Detalii"
                            asp-route-id="@book.BookId"
+                           asp-route-fromRecommendations="true"
                            class="btn recommendation-btn w-100">
 
                             Vezi detalii
@@ -282,7 +291,8 @@
 
         <a asp-controller="Catalog"
            asp-action="Index"
-           class="btn btn-outline-dark m-2">
+           class="btn btn-outline-dark m-2"
+           id="recommendationsCatalog">
 
             Explorează catalogul
 
@@ -290,7 +300,8 @@
 
         <a asp-controller="Home"
            asp-action="Index"
-           class="btn btn-outline-dark m-2">
+           class="btn btn-outline-dark m-2"
+           id="recommendationsBack">
 
             Înapoi la pagina principală
 
@@ -299,3 +310,363 @@
     </div>
 
 </section>
+@* ACCESIBILITATE AUDIO - EXCLUSIV USER *@
+
+@if (isUser)
+{
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            // ==========================================
+            // CURATAREA TEXTULUI
+            // ==========================================
+
+            function cleanText(text) {
+
+                return (text || "")
+                    .replace(/\p{Extended_Pictographic}/gu, "")
+                    .replace(/\s+/g, " ")
+                    .trim();
+            }
+
+            // ==========================================
+            // CONFIGURAREA ELEMENTELOR AUDIO
+            // ==========================================
+
+            function configureAudio(element, text) {
+
+                if (!element || !text) {
+
+                    return;
+                }
+
+                text = cleanText(text);
+
+                if (!text) {
+
+                    return;
+                }
+
+                element.setAttribute("data-audio", text);
+
+                if (!element.matches("a, button, input")) {
+
+                    element.setAttribute("tabindex", "0");
+                }
+            }
+
+            // ==========================================
+            // PRELUAREA TITLURILOR RECOMANDATE
+            // ==========================================
+
+            const recommendedTitles = Array.from(
+                document.querySelectorAll(".recommendation-card")
+            ).map(function (card) {
+
+                return cleanText(card.dataset.bookTitle);
+
+            }).filter(Boolean);
+
+            let introductionPlayed = false;
+
+            // ==========================================
+            // MESAJ INTRODUCTIV AUTOMAT
+            // ==========================================
+
+            async function readIntroduction() {
+
+                if (introductionPlayed ||
+                    window.librarieAudio?.isEnabled() !== true ||
+                    recommendedTitles.length === 0) {
+
+                    return;
+                }
+
+                introductionPlayed = true;
+
+                let titlesText = "";
+
+                if (recommendedTitles.length === 1) {
+
+                    titlesText = recommendedTitles[0];
+
+                } else {
+
+                    titlesText =
+                        recommendedTitles.slice(0, -1).join(", ") +
+                        " și " +
+                        recommendedTitles[
+                            recommendedTitles.length - 1
+                        ];
+                }
+
+                let message = "";
+
+                if (recommendedTitles.length === 1) {
+
+                    message =
+                        "Recomandarea personalizată pentru dumneavoastră, " +
+                        "realizată prin inteligență artificială, este: " +
+                        titlesText + ". ";
+
+                } else {
+
+                    message =
+                        "Recomandările personalizate pentru dumneavoastră, " +
+                        "realizate prin inteligență artificială, sunt: " +
+                        titlesText + ". ";
+                }
+
+                message +=
+                    "Mai jos, puteți descoperi fiecare carte " +
+                    "deplasând cursorul în dreptul informațiilor " +
+                    "care vă interesează. " +
+                    "Puteți asculta titlul, autorul, genul literar, " +
+                    "descrierea, prețul și disponibilitatea fiecărei cărți. " +
+                    "De asemenea, puteți accesa pagina cu detaliile acesteia.";
+
+                window.librarieAudio?.stop();
+
+                await window.librarieAudio?.announce(message);
+            }
+
+            // Citirea automata la intrarea pe pagina.
+
+            setTimeout(readIntroduction, 500);
+
+            // Citirea introducerii daca utilizatorul
+            // activeaza modul audio dupa intrarea pe pagina.
+
+            const audioToggle = document.getElementById(
+                "audioAccessibilityToggle"
+            );
+
+            if (audioToggle) {
+
+                audioToggle.addEventListener("click", function () {
+
+                    setTimeout(readIntroduction, 300);
+                });
+            }
+
+            // ==========================================
+            // MESAJELE DE EROARE
+            // ==========================================
+
+            document.querySelectorAll(
+                ".recommendations-page .alert"
+            ).forEach(function (element) {
+
+                configureAudio(
+                    element,
+                    element.textContent
+                );
+            });
+
+            // ==========================================
+            // SITUATIA FARA RECOMANDARI
+            // ==========================================
+
+            document.querySelectorAll(
+                ".recommendation-empty h4, " +
+                ".recommendation-empty p, " +
+                ".recommendation-empty a"
+            ).forEach(function (element) {
+
+                configureAudio(
+                    element,
+                    element.textContent
+                );
+            });
+            // ==========================================
+            // CITIREA INFORMATIILOR PENTRU FIECARE CARTE
+            // ==========================================
+
+            document.querySelectorAll(
+                ".recommendation-card"
+            ).forEach(function(card) {
+
+                const title =
+                    card.dataset.bookTitle ||
+                    "Titlu necunoscut";
+
+                const author =
+                    card.dataset.bookAuthor ||
+                    "Autor necunoscut";
+
+                const category =
+                    card.dataset.bookCategory ||
+                    "Categorie necunoscută";
+
+                const cover = card.querySelector(
+                    ".recommendation-cover"
+                );
+
+                const titleElement = card.querySelector(
+                    ".recommendation-title"
+                );
+
+                const authorElement = card.querySelector(
+                    ".recommendation-author"
+                );
+
+                const categoryElement = card.querySelector(
+                    ".recommendation-category"
+                );
+
+                const descriptionElement = card.querySelector(
+                    ".recommendation-description"
+                );
+
+                const priceElement = card.querySelector(
+                    ".recommendation-price"
+                );
+
+                const stockElement = card.querySelector(
+                    ".recommendation-stock"
+                );
+
+                const detailsButton = card.querySelector(
+                    ".recommendation-btn"
+                );
+
+                // ==========================================
+                // COPERTA CARTII
+                // ==========================================
+
+                configureAudio(
+                    cover,
+                    "Coperta cărții " + title +
+                    ", de " + author + "."
+                );
+
+                // ==========================================
+                // TITLUL CARTII
+                // ==========================================
+
+                configureAudio(
+                    titleElement,
+                    "Titlul cărții: " + title + "."
+                );
+
+                // ==========================================
+                // AUTORUL CARTII
+                // ==========================================
+
+                configureAudio(
+                    authorElement,
+                    "Autorul cărții: " + author + "."
+                );
+
+                // ==========================================
+                // CATEGORIA CARTII
+                // ==========================================
+
+                configureAudio(
+                    categoryElement,
+                    "Categoria cărții: " + category + "."
+                );
+
+                // ==========================================
+                // DESCRIEREA CARTII
+                // ==========================================
+
+                if (descriptionElement) {
+
+                    const description = cleanText(
+                        descriptionElement.textContent
+                    );
+
+                    configureAudio(
+                        descriptionElement,
+                        description
+                            ? "Descrierea cărții. " + description
+                            : "Descrierea nu este disponibilă."
+                    );
+                }
+
+                // ==========================================
+                // PRETUL CARTII
+                // ==========================================
+
+                if (priceElement) {
+
+                    configureAudio(
+                        priceElement,
+                        "Prețul cărții este de " +
+                        cleanText(priceElement.textContent) + "."
+                    );
+                }
+
+                // ==========================================
+                // DISPONIBILITATEA CARTII
+                // ==========================================
+
+                if (stockElement) {
+
+                    if (stockElement.classList.contains(
+                        "text-success"
+                    )) {
+
+                        configureAudio(
+                            stockElement,
+                            "Cartea este disponibilă în stoc."
+                        );
+
+                    } else {
+
+                        configureAudio(
+                            stockElement,
+                            "Cartea poate fi comandată prin precomandă."
+                        );
+                    }
+                }
+
+                // ==========================================
+                // BUTONUL PENTRU DETALII
+                // ==========================================
+
+                configureAudio(
+                    detailsButton,
+                    "Vezi mai multe detalii despre cartea " +
+                    title + "."
+                );
+            });
+
+            // ==========================================
+            // BUTONUL EXPLOREAZA CATALOGUL
+            // ==========================================
+
+            configureAudio(
+                document.getElementById("recommendationsCatalog"),
+                "Explorează catalogul de cărți al librăriei."
+            );
+
+            // ==========================================
+            // REVENIREA LA PAGINA PRINCIPALA
+            // ==========================================
+
+            configureAudio(
+                document.getElementById("recommendationsBack"),
+                "Înapoi la pagina principală."
+            );
+
+            // ==========================================
+            // PRONUNTAREA MENIULUI ACASA
+            // ==========================================
+
+            document.querySelectorAll(
+                ".navbar .nav-link"
+            ).forEach(function(link) {
+
+                if (link.textContent.trim() === "Acasă") {
+
+                    link.setAttribute(
+                        "data-audio",
+                        "Pagina de acasă."
+                    );
+                }
+            });
+        });
+    </script>
+}

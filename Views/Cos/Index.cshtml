@@ -4,26 +4,42 @@
     ViewData["Title"] = "Coș";
 
     decimal total = Model.Sum(item => item.TotalPrice);
+
+    bool isUser = User.IsInRole("User");
 }
 
-<h1 class="mb-4">Coș</h1>
+<h1 class="mb-4" id="cartTitle">Coș</h1>
+
+@if (isUser)
+{
+    <div id="cartAudioData"
+         data-added-book-id="@ViewBag.AudioAddedBookId"
+         data-added-book-title="@ViewBag.AudioAddedBookTitle"
+         data-added-book-quantity="@ViewBag.AudioAddedBookQuantity"
+         data-added-book-is-preorder="@ViewBag.AudioAddedBookIsPreorder"
+         data-cart-total="@total.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+         hidden>
+    </div>
+}
 
 @if (TempData["Message"] != null)
 {
-    <div class="alert alert-success">
+    <div class="alert alert-success" id="cartMessage">
         @TempData["Message"]
     </div>
 }
 
 @if (!Model.Any())
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" id="cartEmpty">
         Coșul este gol.
     </div>
 }
 else
 {
-    <table class="table table-bordered table-striped">
+    <table class="table table-bordered table-striped"
+           id="cartTable">
+
         <thead>
             <tr>
                 <th>Carte</th>
@@ -37,18 +53,24 @@ else
         <tbody>
             @foreach (var item in Model)
             {
-                <tr>
-                    <td>@item.Book.Title</td>
+                <tr class="cart-book"
+                    data-book-id="@item.Book.BookId"
+                    data-title="@item.Book.Title"
+                    data-quantity="@item.Quantity">
 
-                    <td>
+                    <td class="cart-book-title">
+                        @item.Book.Title
+                    </td>
+
+                    <td class="cart-book-price">
                         @item.Book.Price.ToString("0.00") RON
                     </td>
 
-                    <td>
+                    <td class="cart-book-quantity">
                         @item.Quantity
                     </td>
 
-                    <td>
+                    <td class="cart-book-total">
                         @item.TotalPrice.ToString("0.00") RON
                     </td>
 
@@ -56,14 +78,14 @@ else
                         <a asp-controller="Cos"
                            asp-action="AddToCart"
                            asp-route-id="@item.Book.BookId"
-                           class="btn btn-sm btn-success">
+                           class="btn btn-sm btn-success cart-increase">
                             +
                         </a>
 
                         <a asp-controller="Cos"
                            asp-action="RemoveFromCart"
                            asp-route-id="@item.Book.BookId"
-                           class="btn btn-sm btn-danger">
+                           class="btn btn-sm btn-danger cart-decrease">
                             -
                         </a>
                     </td>
@@ -72,17 +94,19 @@ else
         </tbody>
     </table>
 
-    <h4 class="mt-3">
+    <h4 class="mt-3" id="cartTotal">
         Total: @total.ToString("0.00") RON
     </h4>
 
-    <div class="d-flex flex-wrap gap-2 mt-3">
+    <div class="d-flex flex-wrap gap-2 mt-3"
+         id="cartActions">
 
         <!-- Deschide noua pagina Checkout.
              Nu inregistreaza inca o comanda. -->
 
         <a asp-controller="Cos"
            asp-action="Checkout"
+           id="cartCheckout"
            class="btn btn-primary">
             Continuă către finalizarea comenzii
             (@total.ToString("0.00") RON)
@@ -90,9 +114,343 @@ else
 
         <a asp-controller="Cos"
            asp-action="Clear"
+           id="cartClear"
            class="btn btn-outline-danger">
             Golește coșul
         </a>
 
     </div>
+}
+@* ACCESIBILITATE AUDIO COS - EXCLUSIV USER *@
+
+@if (isUser)
+{
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            function cleanText(text) {
+
+                return (text || "")
+                    .replace(/\s+/g, " ")
+                    .trim();
+            }
+
+            function configureAudio(element, text) {
+
+                if (!element || !cleanText(text)) {
+                    return;
+                }
+
+                element.setAttribute(
+                    "data-audio",
+                    cleanText(text)
+                );
+
+                if (!element.matches("a, button, input")) {
+
+                    element.setAttribute(
+                        "tabindex",
+                        "0"
+                    );
+                }
+            }
+
+            function formatAudioPrice(text) {
+
+                return text.replace(
+                    /(\d+)(?:[.,](\d{1,2}))?\s*RON/gi,
+
+                    function (_, whole, fraction) {
+
+                        const lei = Number(whole);
+
+                        const bani = Number(
+                            (fraction || "").padEnd(2, "0")
+                        );
+
+                        let result = lei === 1
+                            ? "un leu"
+                            : lei + " lei";
+
+                        if (bani > 0) {
+
+                            result += bani === 1
+                                ? " și un ban"
+                                : " și " + bani + " bani";
+                        }
+
+                        return result;
+                    }
+                );
+            }
+
+            // ==================================================
+            // TITLUL PAGINII
+            // ==================================================
+
+            configureAudio(
+
+                document.getElementById("cartTitle"),
+
+                "Coșul tău de cumpărături."
+            );
+
+            // ==================================================
+            // MESAJELE DE CONFIRMARE
+            // ==================================================
+
+            const message = document.getElementById(
+                "cartMessage"
+            );
+
+            if (message) {
+
+                configureAudio(
+
+                    message,
+
+                    message.textContent
+                );
+            }
+
+            // ==================================================
+            // MESAJUL PENTRU COSUL GOL
+            // ==================================================
+
+            configureAudio(
+
+                document.getElementById("cartEmpty"),
+
+                "Coșul tău de cumpărături este gol."
+            );
+
+            // ==================================================
+            // ANTETUL TABELULUI
+            // ==================================================
+
+            document.querySelectorAll("#cartTable th")
+                .forEach(function (header) {
+
+                    configureAudio(
+
+                        header,
+
+                        header.textContent
+                    );
+                });
+
+            // ==================================================
+            // CONFIGURAREA FIECAREI CARTI DIN COS
+            // ==================================================
+
+            document.querySelectorAll(".cart-book")
+                .forEach(function (book) {
+
+                    const title =
+                        book.dataset.title ||
+                        "Titlu necunoscut";
+
+                    const titleElement = book.querySelector(
+                        ".cart-book-title"
+                    );
+
+                    const priceElement = book.querySelector(
+                        ".cart-book-price"
+                    );
+
+                    const quantityElement = book.querySelector(
+                        ".cart-book-quantity"
+                    );
+
+                    const totalElement = book.querySelector(
+                        ".cart-book-total"
+                    );
+
+                    const increaseButton = book.querySelector(
+                        ".cart-increase"
+                    );
+
+                    const decreaseButton = book.querySelector(
+                        ".cart-decrease"
+                    );
+
+                    // Citirea titlului.
+
+                    configureAudio(
+
+                        titleElement,
+
+                        "Titlul cărții este " +
+                        title + "."
+                    );
+
+                    // Citirea pretului unui exemplar.
+
+                    if (priceElement) {
+
+                        configureAudio(
+
+                            priceElement,
+
+                            "Prețul unui exemplar din cartea " +
+
+                            title + " este de " +
+
+                            formatAudioPrice(
+                                cleanText(priceElement.textContent)
+                            ) + "."
+                        );
+                    }
+
+                    // Citirea cantitatii.
+
+                    if (quantityElement) {
+
+                        const quantity = Number(
+                            cleanText(quantityElement.textContent)
+                        );
+
+                        const quantityText = quantity === 1
+                            ? "un exemplar"
+                            : quantity + " exemplare";
+
+                        configureAudio(
+
+                            quantityElement,
+
+                            "Ai în coș " +
+
+                            quantityText +
+
+                            " din cartea " +
+
+                            title + "."
+                        );
+                    }
+
+                    // Citirea totalului pentru fiecare carte.
+
+                    if (totalElement) {
+
+                        configureAudio(
+
+                            totalElement,
+
+                            "Totalul pentru cartea " +
+
+                            title + " este de " +
+
+                            formatAudioPrice(
+                                cleanText(totalElement.textContent)
+                            ) + "."
+                        );
+                    }
+
+                    // Butonul plus.
+
+                    configureAudio(
+
+                        increaseButton,
+
+                        "Adaugă încă un exemplar din cartea " +
+
+                        title + " în coș."
+                    );
+
+                    // Butonul minus.
+
+                    configureAudio(
+
+                        decreaseButton,
+
+                        "Elimină un exemplar din cartea " +
+
+                        title + " din coș."
+                    );
+                });
+            // ==================================================
+            // CITIREA TOTALULUI COSULUI
+            // ==================================================
+
+            const total = document.getElementById(
+                "cartTotal"
+            );
+
+            if (total) {
+
+                const totalText = cleanText(total.textContent)
+                    .replace(/^Total:\s*/i, "");
+
+                configureAudio(
+
+                    total,
+
+                    "Valoarea totală a coșului este de " +
+
+                    formatAudioPrice(totalText) + "."
+                );
+            }
+
+            // ==================================================
+            // CONTINUAREA CATRE FINALIZAREA COMENZII
+            // ==================================================
+
+            const checkout = document.getElementById(
+                "cartCheckout"
+            );
+
+            if (checkout) {
+
+                configureAudio(
+
+                    checkout,
+
+                    formatAudioPrice(
+                        cleanText(checkout.textContent)
+                    ) +
+
+                    ". Deschide pagina de finalizare a comenzii."
+                );
+            }
+
+            // ==================================================
+            // GOLIREA COSULUI
+            // ==================================================
+
+            configureAudio(
+
+                document.getElementById("cartClear"),
+
+                "Golește coșul de cumpărături. " +
+
+                "Elimină toate cărțile din coș."
+            );
+
+            // ==================================================
+            // PRONUNTAREA MENIULUI ACASA
+            // ==================================================
+
+            document.querySelectorAll(".navbar .nav-link")
+                .forEach(function (link) {
+
+                    if (link.textContent.trim() === "Acasă") {
+
+                        configureAudio(
+
+                            link,
+
+                            "Pagina de acasă."
+                        );
+                    }
+                });
+
+        });
+
+    </script>
+
+    @* CONFIRMARE VOCALA SI GHIDARE IN COS *@
+
+    <script src="~/js/cart-audio.js"
+            asp-append-version="true"></script>
 }

@@ -2,32 +2,239 @@
 
 @{
     ViewData["Title"] = "Detalii carte";
+
+    bool isUser = User.IsInRole("User");
+
+    bool fromRecommendations =
+        Context.Request.Query["fromRecommendations"].ToString() == "true";
+
+    string catalogUrl = fromRecommendations
+        ? Url.Action("Index", "Catalog", new { audioGuidance = "true" }) + "#carte-" + Model.BookId
+        : Url.Action("Index", "Catalog") + "#carte-" + Model.BookId;
 }
 
-<h2>@Model.Title</h2>
+<h2 id="detailsBookTitle">@Model.Title</h2>
 
 <hr />
 
-<p>
+<p id="detailsBookPrice">
     <strong>Preț:</strong> @Model.Price lei
 </p>
 
-<h4>Descriere</h4>
+<h4 id="detailsDescriptionTitle">Descriere</h4>
 
-<p style="white-space: pre-line;">
+<p id="detailsBookDescription" style="white-space: pre-line;">
     @(string.IsNullOrWhiteSpace(Model.Description)
         ? "Nu există încă o descriere pentru această carte."
         : Model.Description)
 </p>
 
-<p>
+<p id="detailsBookISBN">
     <strong>ISBN:</strong>
     @(string.IsNullOrWhiteSpace(Model.ISBN)
         ? "ISBN indisponibil"
         : Model.ISBN)
 </p>
 
-<a href="@Url.Action("Index", "Catalog")#carte-@Model.BookId"
+<a href="@catalogUrl"
+   id="detailsBackToCatalog"
    class="btn btn-secondary">
     Vezi în catalog
 </a>
+
+@* ACCESIBILITATE AUDIO - EXCLUSIV USER *@
+
+@if (isUser)
+{
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            function configureAudio(element, text) {
+
+                if (!element || !text) {
+                    return;
+                }
+
+                element.setAttribute("data-audio", text);
+
+                if (!element.matches("a, button, input")) {
+
+                    element.setAttribute("tabindex", "0");
+                }
+            }
+
+            // ==================================================
+            // TITLUL CARTII
+            // ==================================================
+
+            const title = document.getElementById(
+                "detailsBookTitle"
+            );
+
+            if (title) {
+
+                configureAudio(
+
+                    title,
+
+                    "Titlul cărții este " +
+                    title.textContent.trim() + "."
+                );
+            }
+
+            // ==================================================
+            // PRETUL CARTII
+            // ==================================================
+
+            const price = document.getElementById(
+                "detailsBookPrice"
+            );
+
+            if (price) {
+
+                const priceText = price.textContent.trim();
+
+                const match = priceText.match(
+                    /(\d+)(?:[.,](\d{1,2}))?\s*lei/i
+                );
+
+                if (match) {
+
+                    const lei = Number(match[1]);
+
+                    const bani = match[2]
+                        ? Number(match[2].padEnd(2, "0"))
+                        : 0;
+
+                    let spokenPrice = lei === 1
+                        ? "un leu"
+                        : lei + " lei";
+
+                    if (bani > 0) {
+
+                        spokenPrice += bani === 1
+                            ? " și un ban"
+                            : " și " + bani + " bani";
+                    }
+
+                    configureAudio(
+
+                        price,
+
+                        "Prețul cărții este de " +
+                        spokenPrice + "."
+                    );
+
+                } else {
+
+                    configureAudio(price, priceText);
+                }
+            }
+
+            // ==================================================
+            // DESCRIEREA CARTII
+            // ==================================================
+
+            const descriptionTitle = document.getElementById(
+                "detailsDescriptionTitle"
+            );
+
+            configureAudio(
+
+                descriptionTitle,
+
+                "Descrierea cărții."
+            );
+
+            const description = document.getElementById(
+                "detailsBookDescription"
+            );
+
+            if (description) {
+
+                configureAudio(
+
+                    description,
+
+                    description.textContent.trim()
+                );
+            }
+
+            // ==================================================
+            // CODUL ISBN
+            // ==================================================
+
+            const isbn = document.getElementById(
+                "detailsBookISBN"
+            );
+
+            if (isbn) {
+
+                const isbnText = isbn.textContent
+                    .replace(/^ISBN:\s*/i, "")
+                    .trim();
+
+                if (/indisponibil/i.test(isbnText)) {
+
+                    configureAudio(
+
+                        isbn,
+
+                        "Codul I S B N nu este disponibil."
+                    );
+
+                } else {
+
+                    const spokenISBN = isbnText
+                        .replace(/[\s-]/g, "")
+                        .split("")
+                        .join(" ");
+
+                    configureAudio(
+
+                        isbn,
+
+                        "Codul I S B N al cărții este: " +
+                        spokenISBN + "."
+                    );
+                }
+            }
+
+            // ==================================================
+            // BUTONUL VEZI IN CATALOG
+            // ==================================================
+
+            const backButton = document.getElementById(
+                "detailsBackToCatalog"
+            );
+
+            configureAudio(
+
+                backButton,
+
+                "Vezi în catalog."
+            );
+
+            // ==================================================
+            // PAGINA PRINCIPALA
+            // ==================================================
+
+            document.querySelectorAll(".navbar a")
+                .forEach(function (link) {
+
+                    if (link.textContent.trim() === "Acasă") {
+
+                        configureAudio(
+
+                            link,
+
+                            "Pagina de acasă."
+                        );
+                    }
+                });
+
+        });
+
+    </script>
+}

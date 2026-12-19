@@ -1,5 +1,4 @@
-﻿
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using LibrarieOnline.Data;
 using LibrarieOnline.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -30,6 +29,13 @@ namespace LibrarieOnline.Controllers
                 .Include(f => f.Book.Publisher)
                 .ToListAsync();
 
+            // Informatii pentru confirmarea vocala
+            ViewBag.AudioAddedFavoriteBookId =
+                TempData["AudioAddedFavoriteBookId"];
+
+            ViewBag.AudioAddedFavoriteBookTitle =
+                TempData["AudioAddedFavoriteBookTitle"];
+
             return View(favorites);
         }
 
@@ -40,10 +46,10 @@ namespace LibrarieOnline.Controllers
             if (string.IsNullOrWhiteSpace(userId))
                 return Challenge();
 
-            var bookExists = await _context.Books
-                .AnyAsync(b => b.BookId == id);
+            var book = await _context.Books
+                .FirstOrDefaultAsync(b => b.BookId == id);
 
-            if (!bookExists)
+            if (book == null)
                 return NotFound();
 
             var exists = await _context.Favorites
@@ -59,6 +65,13 @@ namespace LibrarieOnline.Controllers
 
                 _context.Favorites.Add(favorite);
                 await _context.SaveChangesAsync();
+
+                // Confirmarea adaugarii cu succes
+                TempData["AudioAddedFavoriteBookId"] =
+                    book.BookId;
+
+                TempData["AudioAddedFavoriteBookTitle"] =
+                    book.Title;
             }
 
             return RedirectToAction(nameof(Index));

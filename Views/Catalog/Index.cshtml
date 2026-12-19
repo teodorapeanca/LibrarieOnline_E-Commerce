@@ -446,7 +446,7 @@
             </button>
 
         </div>
-                @if (isAdmin)
+        @if (isAdmin)
         {
             <!-- TABEL ADMIN -->
 
@@ -798,3 +798,736 @@
         filterBooks();
     });
 </script>
+
+
+@* ACCESIBILITATE AUDIO CATALOG - EXCLUSIV USER *@
+@if (isUser)
+{
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const clean = text => (text || "").replace(/\s+/g, " ").trim();
+
+            function mark(element, text, focus = true) {
+                if (!element || !clean(text)) return;
+
+                element.setAttribute("data-audio", clean(text));
+
+                if (focus && !element.matches("a, button, input, select, summary")) {
+                    element.setAttribute("tabindex", "0");
+                }
+            }
+
+            function price(text) {
+                return text.replace(/(\d+)(?:[.,](\d{1,2}))?\s*RON/gi, function (_, whole, fraction) {
+                    const lei = Number(whole);
+                    const bani = Number((fraction || "").padEnd(2, "0"));
+
+                    return (lei === 1 ? "un leu" : lei + " lei") +
+                        (bani ? (bani === 1 ? " și un ban" : " și " + bani + " bani") : "");
+                });
+            }
+
+            mark(document.querySelector("main h1"), "Catalogul de cărți.");
+
+            document.querySelectorAll("main h5, main .form-label, main .alert").forEach(el => mark(el, el.textContent));
+
+            document.querySelectorAll("main select").forEach(select => {
+                function update() {
+                    const label = select.labels?.[0]?.textContent || "Listă de selecție";
+                    const option = select.options[select.selectedIndex];
+
+                    mark(select, clean(label) + ". Opțiunea selectată: " + price(clean(option?.textContent)) + ".");
+                }
+
+                update();
+                select.addEventListener("change", update);
+            });
+
+            document.querySelectorAll(".catalog-multiselect summary").forEach(el => mark(el, clean(el.textContent) + ". Deschide lista de opțiuni."));
+
+            document.querySelectorAll(".catalog-multiselect-options label").forEach(label => {
+                const checkbox = label.querySelector("input[type='checkbox']");
+
+                if (!checkbox) return;
+
+                function update() {
+                    const text = clean(label.textContent) + (checkbox.checked ? ". Selectat." : ". Neselectat.");
+
+                    mark(label, text, false);
+                    mark(checkbox, text);
+                }
+
+                update();
+                checkbox.addEventListener("change", update);
+            });
+
+            mark(document.getElementById("catalogLiveSearch"), "Caută în catalog. Scrie textul pe care dorești să îl găsești.");
+
+            const count = document.getElementById("catalogSearchCount");
+
+            if (count) {
+                const update = () => mark(count, count.textContent);
+
+                update();
+
+                new MutationObserver(update).observe(count, {
+                    childList: true,
+                    characterData: true,
+                    subtree: true
+                });
+            }
+
+            document.querySelectorAll(".carte-catalog").forEach(book => {
+                const title = book.dataset.title || "Titlu necunoscut";
+                const author = book.dataset.author || "Autor necunoscut";
+                const category = book.dataset.category || "Categorie nespecificată";
+
+                mark(book.querySelector(".card-title"), "Titlul cărții este " + title + ".");
+
+                let publisher = "", cost = "";
+
+                book.querySelectorAll(".card-body p").forEach(el => {
+                    const text = clean(el.textContent);
+                    const spoken = price(text) + ".";
+
+                    mark(el, spoken);
+
+                    if (text.startsWith("Editură:")) publisher = spoken;
+                    if (text.startsWith("Preț:")) cost = spoken;
+                });
+
+                const badge = book.querySelector(".card-body .badge");
+
+                const stock = badge
+                    ? (badge.textContent.includes("Precomandă")
+                        ? "Cartea poate fi precomandată."
+                        : "Cartea este disponibilă în stoc.")
+                    : "";
+
+                mark(badge, stock);
+
+                const description = "Cartea " + title +
+                    ", de " + author +
+                    ". Categoria: " + category +
+                    ". " + publisher +
+                    " " + cost +
+                    " " + stock;
+
+                mark(book.querySelector(".catalog-image-main"), description);
+
+                mark(book.querySelector(".catalog-image-container"), description, false);
+
+                book.querySelectorAll(".card-footer a").forEach(link => {
+                    const text = clean(link.textContent);
+
+                    if (text === "Details")
+                        mark(link, "Vezi detaliile cărții " + title + ".");
+
+                    else if (text.includes("Precomandă"))
+                        mark(link, "Precomandă cartea " + title + ".");
+
+                    else if (text.includes("Adaugă în coș"))
+                        mark(link, "Adaugă în coș cartea " + title + ".");
+
+                    else if (text.includes("favorite"))
+                        mark(link, "Adaugă la favorite cartea " + title + ".");
+                });
+            });
+
+            document.querySelectorAll(".navbar .nav-link").forEach(link => {
+                if (clean(link.textContent) === "Acasă")
+                    mark(link, "Pagina de acasă.");
+            });
+
+            mark(document.querySelector(".inapoi-sus"), "Înapoi la începutul catalogului.");
+        });
+    </script>
+}
+
+@if (isUser)
+{
+    <style>
+        .audio-catalog-select {
+            position: relative;
+            width: 100%;
+        }
+
+        .audio-catalog-toggle {
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+        }
+
+            .audio-catalog-toggle[aria-expanded="true"] {
+                border-color: #86b7fe;
+                box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25);
+            }
+
+        .audio-catalog-options {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            z-index: 1050;
+            max-height: 260px;
+            overflow-y: auto;
+            background: white;
+            border: 1px solid #adb5bd;
+            border-radius: 0 0 .375rem .375rem;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, .12);
+        }
+
+            .audio-catalog-options[hidden] {
+                display: none !important;
+            }
+
+        .audio-catalog-option {
+            display: block;
+            width: 100%;
+            padding: .45rem .75rem;
+            border: 0;
+            background: white;
+            color: #212529;
+            text-align: left;
+            font-size: .95rem;
+            cursor: pointer;
+        }
+
+            .audio-catalog-option[aria-selected="true"] {
+                background-color: #e7f1ff;
+                font-weight: 600;
+            }
+
+            .audio-catalog-option:hover,
+            .audio-catalog-option:focus {
+                background-color: #0d6efd;
+                color: white;
+                outline: none;
+            }
+
+        .catalog-multiselect-options label {
+            border-radius: .25rem;
+            padding: .35rem .25rem;
+        }
+
+            .catalog-multiselect-options label:hover,
+            .catalog-multiselect-options label:focus-within {
+                background-color: #e7f1ff;
+            }
+    </style>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const clean = text =>
+                (text || "").replace(/\s+/g, " ").trim();
+
+            const dropdowns = [];
+
+            const selectIds = [
+                "catalogMaxPrice",
+                "catalogAvailability",
+                "catalogSortOrder",
+                "catalogSearchField"
+            ];
+
+            function audioText(text) {
+
+                return clean(text)
+                    .replace(/\bRON\b/gi, "lei")
+                    .replace(/A–Z/gi, "de la A la Z")
+                    .replace(/A-Z/gi, "de la A la Z");
+            }
+
+            function closeAll(except = null) {
+
+                dropdowns.forEach(dropdown => {
+
+                    if (dropdown !== except) {
+
+                        dropdown.close();
+                    }
+                });
+            }
+
+            // ==================================================
+            // LISTE CU SELECTIE SIMPLA
+            // ==================================================
+
+            function createDropdown(select) {
+
+                if (!select || !select.options.length) {
+
+                    return;
+                }
+
+                const labels = Array.from(
+                    select.labels || []
+                );
+
+                const labelText = labels.length
+                    ? clean(labels[0].textContent)
+                    : "Listă de selecție";
+
+                const wrapper =
+                    document.createElement("div");
+
+                wrapper.className =
+                    "audio-catalog-select";
+
+                const toggle =
+                    document.createElement("button");
+
+                toggle.type = "button";
+
+                toggle.id =
+                    select.id + "AudioToggle";
+
+                toggle.className =
+                    "form-select audio-catalog-toggle";
+
+                toggle.setAttribute(
+                    "aria-haspopup",
+                    "listbox"
+                );
+
+                toggle.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+                const menu =
+                    document.createElement("div");
+
+                menu.className =
+                    "audio-catalog-options";
+
+                menu.id =
+                    select.id + "AudioOptions";
+
+                menu.hidden = true;
+
+                menu.setAttribute(
+                    "role",
+                    "listbox"
+                );
+
+                menu.setAttribute(
+                    "aria-label",
+                    labelText
+                );
+
+                toggle.setAttribute(
+                    "aria-controls",
+                    menu.id
+                );
+
+                const buttons = [];
+
+                let dropdown;
+
+                function update() {
+
+                    const option =
+                        select.options[select.selectedIndex];
+
+                    const text = option
+                        ? clean(option.textContent)
+                        : "";
+
+                    toggle.textContent = text;
+
+                    toggle.setAttribute(
+                        "data-audio",
+                        labelText + ". " +
+                        audioText(text) + "."
+                    );
+
+                    toggle.setAttribute(
+                        "aria-label",
+                        labelText + ". " + text
+                    );
+
+                    buttons.forEach((button, index) => {
+
+                        button.setAttribute(
+                            "aria-selected",
+                            String(
+                                index === select.selectedIndex
+                            )
+                        );
+                    });
+                }
+
+                function close() {
+
+                    menu.hidden = true;
+
+                    toggle.setAttribute(
+                        "aria-expanded",
+                        "false"
+                    );
+                }
+
+                function open(focusOption = false) {
+
+                    closeAll(dropdown);
+
+                    menu.hidden = false;
+
+                    toggle.setAttribute(
+                        "aria-expanded",
+                        "true"
+                    );
+
+                    if (focusOption) {
+
+                        const selected =
+                            buttons[select.selectedIndex] ||
+                            buttons[0];
+
+                        if (selected) {
+
+                            selected.focus();
+                        }
+                    }
+                }
+
+                function choose(index) {
+
+                    const option =
+                        select.options[index];
+
+                    if (!option || option.disabled) {
+
+                        return;
+                    }
+
+                    select.selectedIndex = index;
+
+                    // Actualizam lista originala.
+
+                    select.dispatchEvent(
+                        new Event("input", {
+                            bubbles: true
+                        })
+                    );
+
+                    select.dispatchEvent(
+                        new Event("change", {
+                            bubbles: true
+                        })
+                    );
+
+                    update();
+
+                    close();
+
+                    toggle.focus();
+                }
+
+                // Crearea optiunilor individuale.
+
+                Array.from(select.options)
+                    .forEach((option, index) => {
+
+                        const button =
+                            document.createElement("button");
+
+                        button.type = "button";
+
+                        button.className =
+                            "audio-catalog-option";
+
+                        button.textContent =
+                            clean(option.textContent);
+
+                        button.disabled =
+                            option.disabled;
+
+                        button.setAttribute(
+                            "role",
+                            "option"
+                        );
+
+                        button.setAttribute(
+                            "data-audio",
+                            audioText(option.textContent) + "."
+                        );
+
+                        button.setAttribute(
+                            "aria-selected",
+                            String(option.selected)
+                        );
+
+                        button.addEventListener(
+                            "click",
+                            function () {
+
+                                choose(index);
+                            }
+                        );
+
+                        // Navigare prin tastatura.
+
+                        button.addEventListener(
+                            "keydown",
+                            function (event) {
+
+                                if (event.key === "ArrowDown") {
+
+                                    event.preventDefault();
+
+                                    const next = buttons
+                                        .slice(index + 1)
+                                        .find(b => !b.disabled);
+
+                                    if (next) {
+
+                                        next.focus();
+                                    }
+
+                                } else if (
+                                    event.key === "ArrowUp"
+                                ) {
+
+                                    event.preventDefault();
+
+                                    const previous = buttons
+                                        .slice(0, index)
+                                        .reverse()
+                                        .find(b => !b.disabled);
+
+                                    if (previous) {
+
+                                        previous.focus();
+                                    }
+
+                                } else if (
+                                    event.key === "Home"
+                                ) {
+
+                                    event.preventDefault();
+
+                                    buttons
+                                        .find(b => !b.disabled)
+                                        ?.focus();
+
+                                } else if (
+                                    event.key === "End"
+                                ) {
+
+                                    event.preventDefault();
+
+                                    buttons
+                                        .slice()
+                                        .reverse()
+                                        .find(b => !b.disabled)
+                                        ?.focus();
+
+                                } else if (
+                                    event.key === "Escape"
+                                ) {
+
+                                    event.preventDefault();
+
+                                    close();
+
+                                    toggle.focus();
+                                }
+                            }
+                        );
+
+                        buttons.push(button);
+
+                        menu.appendChild(button);
+                    });
+
+                dropdown = {
+                    wrapper: wrapper,
+                    close: close
+                };
+
+                dropdowns.push(dropdown);
+
+                toggle.addEventListener(
+                    "click",
+                    function () {
+
+                        if (menu.hidden) {
+
+                            open();
+
+                        } else {
+
+                            close();
+                        }
+                    }
+                );
+
+                toggle.addEventListener(
+                    "keydown",
+                    function (event) {
+
+                        if (
+                            event.key === "ArrowDown" ||
+                            event.key === "ArrowUp"
+                        ) {
+
+                            event.preventDefault();
+
+                            open(true);
+
+                        } else if (
+                            event.key === "Escape"
+                        ) {
+
+                            close();
+                        }
+                    }
+                );
+
+                select.addEventListener(
+                    "change",
+                    update
+                );
+
+                wrapper.appendChild(toggle);
+
+                wrapper.appendChild(menu);
+
+                select.insertAdjacentElement(
+                    "afterend",
+                    wrapper
+                );
+
+                // Pastram selectul original pentru formular.
+
+                select.hidden = true;
+
+                select.style.display = "none";
+
+                labels.forEach(label => {
+
+                    label.htmlFor = toggle.id;
+                });
+
+                update();
+
+                wrapper.addEventListener(
+                    "focusout",
+                    function (event) {
+
+                        if (
+                            event.relatedTarget &&
+                            !wrapper.contains(
+                                event.relatedTarget
+                            )
+                        ) {
+
+                            close();
+                        }
+                    }
+                );
+            }
+
+            // Initializarea celor patru liste.
+
+            selectIds.forEach(id => {
+
+                createDropdown(
+                    document.getElementById(id)
+                );
+            });
+
+            // Inchiderea listelor la click in exterior.
+
+            document.addEventListener(
+                "click",
+                function (event) {
+
+                    dropdowns.forEach(dropdown => {
+
+                        if (
+                            !dropdown.wrapper.contains(
+                                event.target
+                            )
+                        ) {
+
+                            dropdown.close();
+                        }
+                    });
+                }
+            );
+
+            // ==================================================
+            // AUTORI, CATEGORII SI EDITURI
+            // ==================================================
+
+            document.querySelectorAll(
+                ".catalog-multiselect-options label"
+            ).forEach(function (label) {
+
+                const checkbox = label.querySelector(
+                    "input[type='checkbox']"
+                );
+
+                const span = label.querySelector("span");
+
+                if (!checkbox || !span) {
+
+                    return;
+                }
+
+                function updateAudio() {
+
+                    const name = clean(span.textContent);
+
+                    const text = name +
+                        (checkbox.checked
+                            ? ". Selectat."
+                            : ". Neselectat.");
+
+                    label.setAttribute(
+                        "data-audio",
+                        text
+                    );
+
+                    checkbox.setAttribute(
+                        "data-audio",
+                        text
+                    );
+
+                    // Evitam suprapunerea elementelor audio.
+                    span.removeAttribute("data-audio");
+                }
+
+                updateAudio();
+
+                checkbox.addEventListener(
+                    "change",
+                    updateAudio
+                );
+            });
+
+            document.addEventListener(
+                "keydown",
+                function (event) {
+
+                    if (event.key === "Escape") {
+
+                        closeAll();
+                    }
+                }
+            );
+
+        });
+    </script>
+}
+@* GHIDARE VOCALA IN CATALOG - EXCLUSIV USER *@
+
+@if (isUser)
+{
+    <script src="~/js/catalog-guidance.js"
+            asp-append-version="true"></script>
+}

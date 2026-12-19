@@ -61,6 +61,10 @@ builder.Services.AddHostedService<PythonAIHostedService>();
 // Pornirea automata a serverului Ollama.
 builder.Services.AddHostedService<OllamaHostedService>();
 
+// Pornirea automata a serviciului audio Piper TTS.
+builder.Services.AddHostedService<PiperTTSHostedService>();
+builder.Services.AddHostedService<WhisperSTTHostedService>();
+
 // Client HTTP pentru comunicarea cu serviciul AI Python.
 builder.Services.AddHttpClient("LibrarieOnlineAI", client =>
 {
@@ -72,6 +76,20 @@ builder.Services.AddHttpClient("LibrarieOnlineAI", client =>
 builder.Services.AddHttpClient("Ollama", client =>
 {
     client.BaseAddress = new Uri("http://127.0.0.1:11434/");
+    client.Timeout = TimeSpan.FromMinutes(2);
+});
+
+// Client HTTP pentru serviciul de accesibilitate audio.
+builder.Services.AddHttpClient("LibrarieOnlineTTS", client =>
+{
+    client.BaseAddress = new Uri("http://127.0.0.1:8001/");
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+
+// Client HTTP pentru serviciul de recunoastere vocala Whisper.
+builder.Services.AddHttpClient("LibrarieOnlineSTT", client =>
+{
+    client.BaseAddress = new Uri("http://127.0.0.1:8002/");
     client.Timeout = TimeSpan.FromMinutes(2);
 });
 
@@ -94,6 +112,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 
 var app = builder.Build();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();

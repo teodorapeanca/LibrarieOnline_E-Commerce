@@ -2,13 +2,24 @@
 
 @{
     ViewData["Title"] = "Favorite";
+
+    bool isUser = User.IsInRole("User");
 }
 
-<h1 class="mb-4">❤️ Favorite</h1>
+<h1 class="mb-4" id="favoritesTitle">❤️ Favorite</h1>
+
+@if (isUser)
+{
+    <div id="favoritesAudioData"
+         data-added-book-id="@ViewBag.AudioAddedFavoriteBookId"
+         data-added-book-title="@ViewBag.AudioAddedFavoriteBookTitle"
+         hidden>
+    </div>
+}
 
 @if (!Model.Any())
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" id="favoritesEmpty">
         Nu ai adăugat încă nicio carte la favorite.
     </div>
 }
@@ -19,7 +30,13 @@ else
         {
             var imagePath = LibrarieOnline.Services.BookImageHelper.GetImagePath(item.Book);
 
-            <div class="col-md-4 mb-4">
+            <div class="col-md-4 mb-4 favorite-book"
+                 data-book-id="@item.Book.BookId"
+                 data-title="@item.Book.Title"
+                 data-author="@item.Book.Author?.Name"
+                 data-category="@item.Book.Category?.Name"
+                 data-publisher="@item.Book.Publisher?.Name">
+
                 <div class="card h-100 shadow-sm">
 
                     <img src="@imagePath"
@@ -67,6 +84,7 @@ else
                         }
 
                     </div>
+
                     <div class="card-footer bg-white border-0">
                         <div class="d-flex flex-wrap gap-2">
 
@@ -103,4 +121,414 @@ else
             </div>
         }
     </div>
+}
+
+@* ACCESIBILITATE AUDIO FAVORITE - EXCLUSIV USER *@
+
+@if (isUser)
+{
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const audioData = document.getElementById(
+                "favoritesAudioData"
+            );
+
+            const toggleButton = document.getElementById(
+                "audioAccessibilityToggle"
+            );
+
+            let confirmationPlayed = false;
+
+            function cleanText(text) {
+
+                return (text || "")
+                    .replace(/\s+/g, " ")
+                    .trim();
+            }
+
+            function configureAudio(element, text) {
+
+                if (!element || !cleanText(text)) {
+                    return;
+                }
+
+                element.setAttribute(
+                    "data-audio",
+                    cleanText(text)
+                );
+
+                if (!element.matches("a, button, input")) {
+
+                    element.setAttribute(
+                        "tabindex",
+                        "0"
+                    );
+                }
+            }
+
+            function formatAudioPrice(text) {
+
+                return text.replace(
+                    /(\d+)(?:[.,](\d{1,2}))?\s*RON/gi,
+                    function (_, whole, fraction) {
+
+                        const lei = Number(whole);
+
+                        const bani = Number(
+                            (fraction || "").padEnd(2, "0")
+                        );
+
+                        let result = lei === 1
+                            ? "un leu"
+                            : lei + " lei";
+
+                        if (bani > 0) {
+
+                            result += bani === 1
+                                ? " și un ban"
+                                : " și " + bani + " bani";
+                        }
+
+                        return result;
+                    }
+                );
+            }
+        // Titlul paginii.
+        configureAudio(
+        document.getElementById("favoritesTitle"),
+        "Cărțile tale favorite."
+        );
+
+        // Mesajul afisat daca lista este goala.
+        configureAudio(
+        document.getElementById("favoritesEmpty"),
+        "Nu ai adăugat încă nicio carte la favorite."
+        );
+
+        // Configurarea fiecarei carti favorite.
+        document.querySelectorAll(".favorite-book")
+        .forEach(function (book) {
+
+        const title =
+        book.dataset.title ||
+        "Titlu necunoscut";
+
+        const author =
+        book.dataset.author ||
+        "Autor necunoscut";
+
+        const category =
+        book.dataset.category ||
+        "Categorie nespecificată";
+
+        const publisher =
+        book.dataset.publisher ||
+        "Editură nespecificată";
+
+        const cover = book.querySelector(
+        ".card-img-top"
+        );
+
+        const titleElement = book.querySelector(
+        ".card-title"
+        );
+
+        const paragraphs = book.querySelectorAll(
+        ".card-body p"
+        );
+
+        const availability = book.querySelector(
+        ".card-body .badge"
+        );
+
+        let priceText = "";
+
+        // Citirea titlului.
+        configureAudio(
+        titleElement,
+        "Titlul cărții este " + title + "."
+        );
+
+        // Citirea autorului, categoriei,
+        // editurii si pretului.
+        paragraphs.forEach(function (paragraph) {
+
+        const text = cleanText(
+        paragraph.textContent
+        );
+
+        const spokenText =
+        formatAudioPrice(text);
+
+        configureAudio(
+        paragraph,
+        spokenText + "."
+        );
+
+        if (text.startsWith("Preț:")) {
+
+        priceText = spokenText + ".";
+        }
+        });
+
+        // Citirea disponibilitatii.
+        let stockText = "";
+
+        if (availability) {
+
+        stockText = availability.textContent
+        .includes("Precomandă")
+
+        ? "Cartea nu este momentan în stoc, dar poate fi precomandată."
+
+        : "Cartea este disponibilă în stoc.";
+
+        configureAudio(
+        availability,
+        stockText
+        );
+        }
+
+        // Citirea informatiilor la coperta.
+        configureAudio(
+        cover,
+        "Cartea " + title +
+        ", de " + author +
+        ". Categoria: " + category +
+        ". Editura: " + publisher +
+        ". " + priceText +
+        " " + stockText
+        );
+
+        // Citirea butoanelor.
+        book.querySelectorAll(".card-footer a")
+        .forEach(function (link) {
+
+        const text = cleanText(
+        link.textContent
+        );
+
+        if (text.includes("Adaugă în coș")) {
+
+        configureAudio(
+        link,
+        "Adaugă în coș cartea " +
+        title + "."
+        );
+
+        } else if (
+        text.includes("Precomandă")
+        ) {
+
+        configureAudio(
+        link,
+        "Precomandă cartea " +
+        title + "."
+        );
+
+        } else if (
+        text.includes("Șterge din favorite")
+        ) {
+
+        configureAudio(
+        link,
+        "Șterge cartea " +
+        title +
+        " din lista de favorite."
+        );
+        }
+        });
+        });
+
+        // Pronuntarea meniului Acasa.
+        document.querySelectorAll(".navbar .nav-link")
+        .forEach(function (link) {
+
+        if (link.textContent.trim() === "Acasă") {
+
+        configureAudio(
+        link,
+        "Pagina de acasă."
+        );
+        }
+        });
+             // ==================================================
+            // VERIFICAREA MODULUI AUDIO
+            // ==================================================
+
+            function isAudioEnabled() {
+
+                return Boolean(
+
+                    window.librarieAudio &&
+
+                    window.librarieAudio.isEnabled()
+                );
+            }
+
+            // ==================================================
+            // ENUMERAREA CARTILOR FAVORITE
+            // ==================================================
+
+            function joinTitles(titles) {
+
+                if (titles.length === 0) {
+
+                    return "";
+                }
+
+                if (titles.length === 1) {
+
+                    return titles[0];
+                }
+
+                return titles.slice(0, -1).join(", ") +
+
+                    " și " +
+
+                    titles[titles.length - 1];
+            }
+
+            // ==================================================
+            // CONFIRMAREA ADAUGARII LA FAVORITE
+            // ==================================================
+
+            async function readFavoriteConfirmation() {
+
+                if (!audioData ||
+                    !isAudioEnabled() ||
+                    confirmationPlayed) {
+
+                    return;
+                }
+
+                const addedBookId =
+
+                    audioData.dataset.addedBookId || "";
+
+                const addedBookTitle = cleanText(
+
+                    audioData.dataset.addedBookTitle || ""
+                );
+
+                // Nu citim confirmarea daca utilizatorul
+                // doar a accesat pagina Favorite.
+
+                if (!addedBookId ||
+                    !addedBookTitle) {
+
+                    return;
+                }
+
+                const favoriteBooks = Array.from(
+
+                    document.querySelectorAll(
+                        ".favorite-book"
+                    )
+                );
+
+                const addedBookExists = favoriteBooks.some(
+
+                    function (book) {
+
+                        return book.dataset.bookId ===
+                            addedBookId;
+                    }
+                );
+
+                if (!addedBookExists) {
+
+                    return;
+                }
+
+                // Preluam toate celelalte carti favorite.
+
+                const otherBooks = favoriteBooks
+
+                    .filter(function (book) {
+
+                        return book.dataset.bookId !==
+                            addedBookId;
+                    })
+
+                    .map(function (book) {
+
+                        return cleanText(
+                            book.dataset.title
+                        );
+                    })
+
+                    .filter(Boolean);
+
+                let message =
+
+                    "Cartea " +
+
+                    addedBookTitle +
+
+                    " a fost adăugată cu succes la favorite";
+
+                if (otherBooks.length > 0) {
+
+                    message +=
+
+                        ", alături de " +
+
+                        joinTitles(otherBooks) +
+
+                        ".";
+
+                } else {
+
+                    message +=
+
+                        ". Aceasta este prima ta carte favorită.";
+                }
+
+                confirmationPlayed = true;
+
+                window.librarieAudio.stop();
+
+                await window.librarieAudio.announce(
+                    message
+                );
+            }
+
+            // ==================================================
+            // PORNIREA AUTOMATA A CONFIRMARII VOCALE
+            // ==================================================
+
+            setTimeout(function () {
+
+                readFavoriteConfirmation();
+
+            }, 700);
+
+            // ==================================================
+            // ACTIVAREA MODULUI AUDIO
+            // ==================================================
+
+            if (toggleButton) {
+
+                toggleButton.addEventListener(
+
+                    "click",
+
+                    function () {
+
+                        setTimeout(function () {
+
+                            if (isAudioEnabled()) {
+
+                                readFavoriteConfirmation();
+                            }
+
+                        }, 300);
+                    }
+                );
+            }
+
+        });
+    </script>
 }

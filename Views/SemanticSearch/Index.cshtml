@@ -94,17 +94,37 @@
                     💬 Asistentul tău virtual
                 </h4>
 
-                <form asp-controller="SemanticSearch"
-                      asp-action="ResetConversation"
-                      method="post">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
 
-                    <button id="resetButton"
-                            type="submit"
-                            class="btn btn-outline-secondary">
-                        🔄 Conversație nouă
-                    </button>
+                    @if (User.IsInRole("User") &&
+                         conversation.Any(m => m.Role == "assistant"))
+                    {
+                        <button id="replayResponseButton"
+                                type="button"
+                                class="btn btn-outline-primary"
+                                aria-label="Ascultă din nou ultimul răspuns"
+                                title="Ascultă din nou ultimul răspuns">
 
-                </form>
+                            🔊 Ascultă din nou
+
+                        </button>
+                    }
+
+                    <form asp-controller="SemanticSearch"
+                          asp-action="ResetConversation"
+                          method="post">
+
+                        <button id="resetButton"
+                                type="submit"
+                                class="btn btn-outline-secondary">
+
+                            🔄 Conversație nouă
+
+                        </button>
+
+                    </form>
+
+                </div>
 
             </div>
 
@@ -187,7 +207,8 @@
                 </div>
 
             </div>
-                        @if (!ViewData.ModelState.IsValid)
+
+            @if (!ViewData.ModelState.IsValid)
             {
                 <div class="alert alert-warning mt-3">
 
@@ -236,22 +257,77 @@
                         autorul sau bugetul disponibil.
                     </small>
 
-                    <button id="sendButton"
-                            type="submit"
-                            class="btn btn-primary btn-lg">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
 
-                        ➤ Trimite
+                        @if (User.IsInRole("User"))
+                        {
+                            <button id="microphoneButton"
+                                    type="button"
+                                    class="btn btn-outline-primary btn-lg"
+                                    aria-label="Pornește microfonul"
+                                    aria-pressed="false"
+                                    data-transcription-url="@Url.Action("Transcribe", "SpeechRecognition")"
+                                    data-audio="Apasă acest buton pentru a-i comunica prietenului tău virtual ce cărți dorești să cumperi."
+                                    title="Pornește microfonul">
 
-                    </button>
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                     width="22"
+                                     height="22"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round"
+                                     aria-hidden="true">
+
+                                    <rect x="9" y="2"
+                                          width="6" height="12"
+                                          rx="3" />
+
+                                    <path d="M5 10v2a7 7 0 0 0 14 0v-2" />
+
+                                    <line x1="12" y1="19"
+                                          x2="12" y2="22" />
+
+                                    <line x1="8" y1="22"
+                                          x2="16" y2="22" />
+
+                                </svg>
+
+                                <span id="microphoneButtonText">
+                                    Vorbește
+                                </span>
+
+                            </button>
+                        }
+
+                        <button id="sendButton"
+                                type="submit"
+                                class="btn btn-primary btn-lg">
+
+                            ➤ Trimite
+
+                        </button>
+
+                    </div>
 
                 </div>
+
+                @if (User.IsInRole("User"))
+                {
+                    <div id="microphoneStatus"
+                         class="small text-muted mt-2"
+                         role="status"
+                         aria-live="polite">
+                    </div>
+                }
 
             </form>
 
         </div>
 
     </div>
-
     @if (conversation.Count == 0)
     {
         <div class="alert alert-info">
@@ -299,6 +375,7 @@
                 <div class="alert alert-info">
 
                     Buget maxim pe carte:
+
                     <strong>
                         @maxPrice.Value.ToString("0.00") lei
                     </strong>
@@ -362,25 +439,20 @@
                                     <p class="fw-bold mt-auto">
                                         @book.Price.ToString("0.00") lei
                                     </p>
-                                    <p>
 
+                                    <p>
                                         @if (book.Stock > 0)
                                         {
                                             <span class="text-success">
-
                                                 În stoc: @book.Stock
-
                                             </span>
                                         }
                                         else
                                         {
                                             <span class="text-warning">
-
-                                                Momentan indisponibilă
-
+                                                Disponibilă prin precomandă
                                             </span>
                                         }
-
                                     </p>
 
                                     <a asp-controller="Catalog"
@@ -406,77 +478,167 @@
     }
 
 </div>
-
 <script>
     document.addEventListener("DOMContentLoaded", function () {
 
-        const chatWindow = document.getElementById("chatWindow");
-        const chatForm = document.getElementById("chatForm");
-        const queryInput = document.getElementById("query");
-        const sendButton = document.getElementById("sendButton");
-        const resetButton = document.getElementById("resetButton");
-        const loadingMessage = document.getElementById("loadingMessage");
+        const chatWindow =
+            document.getElementById("chatWindow");
+
+        const chatForm =
+            document.getElementById("chatForm");
+
+        const queryInput =
+            document.getElementById("query");
+
+        const sendButton =
+            document.getElementById("sendButton");
+
+        const resetButton =
+            document.getElementById("resetButton");
+
+        const loadingMessage =
+            document.getElementById("loadingMessage");
+
+        const microphoneButton =
+            document.getElementById("microphoneButton");
+
+        const replayButton =
+            document.getElementById("replayResponseButton");
+
+        if (!chatWindow ||
+            !chatForm ||
+            !queryInput ||
+            !sendButton ||
+            !resetButton ||
+            !loadingMessage) {
+
+            return;
+        }
 
         let isSubmitting = false;
 
         function scrollToBottom() {
-            chatWindow.scrollTop = chatWindow.scrollHeight;
+
+            chatWindow.scrollTop =
+                chatWindow.scrollHeight;
         }
 
         scrollToBottom();
 
-        chatForm.addEventListener("submit", function (event) {
+        chatForm.addEventListener(
+            "submit",
 
-            const message = queryInput.value.trim();
+            function (event) {
 
-            if (message.length === 0 || isSubmitting) {
-                event.preventDefault();
-                return;
+                if (event.defaultPrevented) {
+
+                    return;
+                }
+
+                const message =
+                    queryInput.value.trim();
+
+                if (message.length === 0 ||
+                    isSubmitting) {
+
+                    event.preventDefault();
+
+                    return;
+                }
+
+                isSubmitting = true;
+
+                const wrapper =
+                    document.createElement("div");
+
+                wrapper.className =
+                    "d-flex justify-content-end mb-3";
+
+                const bubble =
+                    document.createElement("div");
+
+                bubble.className =
+                    "ai-message ai-user-message";
+
+                const label =
+                    document.createElement("div");
+
+                label.className =
+                    "ai-message-label";
+
+                label.textContent = "Tu";
+
+                const content =
+                    document.createElement("div");
+
+                content.className =
+                    "ai-message-content";
+
+                content.textContent = message;
+
+                bubble.appendChild(label);
+
+                bubble.appendChild(content);
+
+                wrapper.appendChild(bubble);
+
+                chatWindow.insertBefore(
+                    wrapper,
+                    loadingMessage
+                );
+
+                loadingMessage.classList.remove(
+                    "d-none"
+                );
+
+                loadingMessage.classList.add(
+                    "d-flex"
+                );
+
+                sendButton.disabled = true;
+
+                resetButton.disabled = true;
+
+                if (microphoneButton) {
+
+                    microphoneButton.disabled = true;
+                }
+
+                if (replayButton) {
+
+                    replayButton.disabled = true;
+                }
+
+                sendButton.textContent =
+                    "Se procesează...";
+
+                const submittedQuery =
+                    document.createElement("input");
+
+                submittedQuery.type = "hidden";
+
+                submittedQuery.name = "query";
+
+                submittedQuery.value = message;
+
+                chatForm.appendChild(submittedQuery);
+
+                queryInput.disabled = true;
+
+                queryInput.value = "";
+
+                scrollToBottom();
             }
-
-            isSubmitting = true;
-
-            const wrapper = document.createElement("div");
-            wrapper.className = "d-flex justify-content-end mb-3";
-
-            const bubble = document.createElement("div");
-            bubble.className = "ai-message ai-user-message";
-
-            const label = document.createElement("div");
-            label.className = "ai-message-label";
-            label.textContent = "Tu";
-
-            const content = document.createElement("div");
-            content.className = "ai-message-content";
-            content.textContent = message;
-
-            bubble.appendChild(label);
-            bubble.appendChild(content);
-            wrapper.appendChild(bubble);
-
-            chatWindow.insertBefore(wrapper, loadingMessage);
-
-            loadingMessage.classList.remove("d-none");
-            loadingMessage.classList.add("d-flex");
-
-            sendButton.disabled = true;
-            resetButton.disabled = true;
-
-            sendButton.textContent = "Se procesează...";
-
-            // Pastram mesajul pentru trimiterea catre controller.
-            const submittedQuery = document.createElement("input");
-            submittedQuery.type = "hidden";
-            submittedQuery.name = "query";
-            submittedQuery.value = message;
-            chatForm.appendChild(submittedQuery);
-
-            // Golim imediat campul vizibil, fara a pierde mesajul.
-            queryInput.disabled = true;
-            queryInput.value = "";
-
-            scrollToBottom();
-        });
+        );
 
     });
 </script>
+
+@* ACCESIBILITATE AUDIO SI RECUNOASTERE VOCALA *@
+
+@if (User.IsInRole("User"))
+{
+    <script src="~/js/virtual-friend.js"
+            asp-append-version="true">
+    </script>
+}
